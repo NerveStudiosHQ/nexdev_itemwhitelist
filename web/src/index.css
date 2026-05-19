@@ -1,0 +1,247 @@
+@import 'tailwindcss';
+
+/* ═══════════════════════════════════════════════════════════════
+   FONT FACES (self-hosted, sourced from dui)
+   ═══════════════════════════════════════════════════════════════ */
+
+@font-face {
+    font-family: 'Inter';
+    src: url('./assets/fonts/Inter_18pt-Light.ttf') format('truetype');
+    font-weight: 300;
+    font-style: normal;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'Inter';
+    src: url('./assets/fonts/Inter_18pt-Regular.ttf') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'Inter';
+    src: url('./assets/fonts/Inter_18pt-Medium.ttf') format('truetype');
+    font-weight: 500;
+    font-style: normal;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'Inter';
+    src: url('./assets/fonts/Inter_18pt-SemiBold.ttf') format('truetype');
+    font-weight: 600;
+    font-style: normal;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'Inter';
+    src: url('./assets/fonts/Inter_18pt-Bold.ttf') format('truetype');
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'Inter';
+    src: url('./assets/fonts/Inter_18pt-ExtraBold.ttf') format('truetype');
+    font-weight: 800;
+    font-style: normal;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'Roboto Mono';
+    src: url('./assets/fonts/RobotoMono-Regular.ttf') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   TAILWIND THEME (ox-lib palette + radii + animations)
+   ═══════════════════════════════════════════════════════════════ */
+
+@theme {
+    --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+    --font-mono: 'Roboto Mono', ui-monospace, monospace;
+
+    --color-ox-bg: #09090b;
+    --color-ox-surface: #0f0f11;
+    --color-ox-card: #141416;
+    --color-ox-elevated: #1a1a1d;
+    --color-ox-hover: #1f1f23;
+    --color-ox-active: #27272b;
+    --color-ox-border: rgba(255, 255, 255, 0.07);
+    --color-ox-border-light: rgba(255, 255, 255, 0.12);
+    --color-ox-dim: #3f3f46;
+    --color-ox-muted: #71717a;
+    --color-ox-subtle: #a1a1aa;
+    --color-ox-text: #d4d4d8;
+    --color-ox-bright: #fafafa;
+
+    --radius-ox-sm: 6px;
+    --radius-ox: 10px;
+    --radius-ox-lg: 14px;
+
+    --animate-fade-in: fade-in 160ms ease-out both;
+    --animate-scale-in: scale-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    --animate-slide-up: slide-up 200ms ease-out both;
+}
+
+@keyframes fade-in {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes fade-out {
+    from {
+        opacity: 1;
+    }
+    to {
+        opacity: 0;
+    }
+}
+
+@keyframes scale-in {
+    from {
+        opacity: 0;
+        transform: scale(0.97) translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+@keyframes scale-out {
+    from {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+    to {
+        opacity: 0;
+        transform: scale(0.97) translateY(6px);
+    }
+}
+
+@keyframes slide-up {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes slide-down-in {
+    from {
+        opacity: 0;
+        transform: translateY(-6px);
+        max-height: 0;
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+        max-height: 80px;
+    }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   BASE
+   ═══════════════════════════════════════════════════════════════ */
+
+html {
+    color-scheme: normal !important;
+}
+
+html,
+body,
+#root {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: transparent;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    color: #d4d4d8;
+    user-select: none;
+}
+
+#root {
+    display: none;
+}
+
+#root.open {
+    display: block;
+}
+
+code,
+.font-mono {
+    font-family: 'Roboto Mono', ui-monospace, monospace;
+}
+
+input,
+button,
+select,
+textarea {
+    font-family: inherit;
+}
+
+input:focus,
+button:focus,
+select:focus {
+    outline: none;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   SCROLLBARS
+   ═══════════════════════════════════════════════════════════════ */
+
+.scroll-area::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+}
+.scroll-area::-webkit-scrollbar-track {
+    background: transparent;
+}
+.scroll-area::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 999px;
+}
+.scroll-area::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.18);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   ANIMATION HELPERS
+   ═══════════════════════════════════════════════════════════════ */
+
+.fade-in {
+    animation: fade-in 160ms ease-out both;
+}
+
+.fade-out {
+    animation: fade-out 180ms ease-in both;
+}
+
+.scale-in {
+    animation: scale-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.scale-out {
+    animation: scale-out 180ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+.slide-up {
+    animation: slide-up 220ms ease-out both;
+}
+
+.slide-down-in {
+    animation: slide-down-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
