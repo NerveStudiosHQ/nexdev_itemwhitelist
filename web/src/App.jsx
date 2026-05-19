@@ -332,7 +332,7 @@ export default function App() {
                             <div className="text-[15px] font-semibold tracking-tight text-ox-bright leading-tight">
                                 Item Whitelist
                             </div>
-                            <div className="text-[12px] text-ox-subtle mt-0.5">NEX · ox_inventory</div>
+                            <div className="text-[12px] text-ox-subtle mt-0.5">ox_inventory</div>
                         </div>
                     </div>
                     <button
