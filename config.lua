@@ -1,62 +1,106 @@
 Config = {}
 
 -- ============================================================
+--  Framework
+-- ============================================================
+-- 'auto'  = detect from running resources (default)
+-- 'Qbox'  = force Qbox (qbx_core)
+-- 'QB'    = force QBCore (qb-core)
+-- 'ESX'   = force ESX (es_extended)
+-- 'none'  = run without any framework integration
+Config.Framework = 'auto'
+
+-- Resource names for each supported framework. Rename here if you forked any of them.
+Config.FrameworkResources = {
+    Qbox = 'qbx_core',
+    QB   = 'qb-core',
+    ESX  = 'es_extended'
+}
+
+-- ============================================================
+--  Inventory
+-- ============================================================
+-- Resource name; the script registers hooks via exports[Config.Inventory]:registerHook(...)
+Config.Inventory = 'ox_inventory'
+
+-- ============================================================
+--  Chat commands
+-- ============================================================
+Config.Commands = {
+    openMenu = 'whitelistmenu',
+    add      = 'addwhitelist',
+    remove   = 'removewhitelist',
+    list     = 'listwhitelist'
+}
+
+-- Default keybind for the menu command (empty = none; players can still bind it
+-- themselves via FiveM Settings → Key Bindings → FiveM).
+Config.MenuKeybind = ''
+
+-- ACE group required to use any of the commands or open the menu.
+Config.AdminGroup = 'group.admin'
+
+-- ============================================================
 --  Notifications
 -- ============================================================
--- Supported systems: 'ox_lib', 'esx', 'qb', 'okok', 'wasabi', 'mythic', 'native'
+-- 'ox_lib' | 'esx' | 'qb' | 'okok' | 'wasabi' | 'mythic' | 'native'
 Config.NotifySystem = 'ox_lib'
 
 -- Used by ox_lib / okok / wasabi.
--- Options: 'top', 'top-right', 'top-left', 'bottom', 'bottom-right',
---          'bottom-left', 'center-right', 'center-left'
+-- 'top', 'top-right', 'top-left', 'bottom', 'bottom-right', 'bottom-left', 'center-right', 'center-left'
 Config.NotifyPosition = 'top'
 
+-- Master switch.
 Config.EnableNotifications = true
 
+-- Resource name for each notify backend. Rename here if you forked any of them.
+Config.NotifyResources = {
+    ox_lib = 'ox_lib',
+    okok   = 'okokNotify',
+    wasabi = 'wasabi_notify',
+    mythic = 'mythic_notify',
+    esx    = 'es_extended',
+    qb     = 'qb-core'
+}
+
+-- Per-event notification text. The key matches the reason returned by the
+-- server hook layer (see server/auth.lua → ShouldBlockMove + the use/buy hooks).
 Config.Notifications = {
-    -- Dropping a whitelisted item on the ground
     cannotDrop = {
         title = 'Whitelisted Item',
         description = 'This item is whitelisted and cannot be dropped.',
         type = 'error'
     },
-    -- Putting it into a trunk / glovebox
     cannotVehicle = {
         title = 'Whitelisted Item',
         description = 'This item cannot be stored in a vehicle.',
         type = 'error'
     },
-    -- Putting it into a stash (personal/shared)
     cannotStash = {
         title = 'Whitelisted Item',
         description = 'This item cannot be stored in a stash.',
         type = 'error'
     },
-    -- Any other non-player container (lockers, shops, etc.)
     cannotContainer = {
         title = 'Whitelisted Item',
         description = 'This item cannot be stored in this container.',
         type = 'error'
     },
-    -- Trying to give / trade it to another player who isn't authorized
     cannotTrade = {
         title = 'Whitelisted Item',
         description = 'You cannot trade this item to that player.',
         type = 'error'
     },
-    -- A non-authorized player tried to use a job/player-locked usable item
     cannotUse = {
         title = 'Not Authorized',
         description = 'You are not authorized to use this item.',
         type = 'error'
     },
-    -- A non-authorized player tried to buy a job/player-locked item from a shop
     cannotBuy = {
         title = 'Not Authorized',
         description = 'You cannot purchase this item.',
         type = 'error'
     },
-    -- Sent to the *receiver* when someone tried to trade them a whitelisted item
     attemptNotify = {
         title = 'Security Alert',
         description = 'Someone tried to give you a whitelisted item.',
@@ -65,11 +109,11 @@ Config.Notifications = {
 }
 
 -- ============================================================
---  Menu / permissions
+--  Update checker (optional)
 -- ============================================================
-Config.MenuCommand = 'whitelistmenu'   -- chat command that opens the UI
-Config.MenuKeybind = ''                  -- optional default keybind (e.g. 'F7'); empty = none
-Config.AdminGroup  = 'group.admin'       -- ACE group required to use the menu / commands
+-- JSON endpoint returning a tag_name / version / latest field. Empty = disabled.
+-- e.g. 'https://api.github.com/repos/<you>/<repo>/releases/latest'
+Config.UpdateCheck = ''
 
 -- ============================================================
 --  Discord logging (optional)
@@ -83,5 +127,6 @@ Config.Discord = {
     footer  = 'NEX Whitelisted Items System'
 }
 
--- NOTE: Protected items and weapons are NOT defined here. They are managed
--- entirely from the in-game menu (/whitelistmenu) and stored in oxmysql.
+-- NOTE: Whitelisted items / weapons themselves are NOT defined here.
+-- They live in the `nex_whitelist` MySQL table and are managed in-game
+-- via /whitelistmenu (or the chat commands above).

@@ -1,6 +1,6 @@
 --[[
-    NUI menu lifecycle - command, key mapping, focus toggling, message bus,
-    and the ESC watcher thread.
+    NUI menu lifecycle - command, key mapping, focus toggling.
+    No polling threads: ESC is handled by the React UI itself.
 ]]
 
 NEX.MenuOpen = false
@@ -23,25 +23,10 @@ RegisterNetEvent('nex_itemwhitelist:open', function()
     NEX.OpenMenu()
 end)
 
-local menuCommand = (Config.MenuCommand and Config.MenuCommand ~= '') and Config.MenuCommand or 'whitelistmenu'
+local menuCommand = (Config.Commands and Config.Commands.openMenu) or 'whitelistmenu'
 
 RegisterCommand(menuCommand, function()
     TriggerServerEvent('nex_itemwhitelist:requestOpen')
 end, false)
 
 RegisterKeyMapping(menuCommand, 'Open Whitelist Menu', 'keyboard', Config.MenuKeybind or '')
-
--- ESC fallback - the React UI also listens for Escape, this is a belt-and-braces
--- safety net so focus is never stuck if NUI ever misses the keydown.
-CreateThread(function()
-    while true do
-        if NEX.MenuOpen then
-            if IsControlJustReleased(0, 322) then
-                NEX.CloseMenu()
-            end
-            Wait(0)
-        else
-            Wait(500)
-        end
-    end
-end)

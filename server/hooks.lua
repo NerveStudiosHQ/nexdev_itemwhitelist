@@ -1,10 +1,13 @@
 --[[
-    ox_inventory hooks - the actual transfer / use enforcement.
+    Inventory hooks - the actual transfer / use enforcement.
     Decisions delegated to NEX.ShouldBlockMove and NEX.AuthLevel.
     Notification keys map 1:1 to Config.Notifications.
+    Resource name comes from Config.Inventory so a forked inventory works too.
 ]]
 
-exports.ox_inventory:registerHook('swapItems', function(payload)
+local inv = Config.Inventory or 'ox_inventory'
+
+exports[inv]:registerHook('swapItems', function(payload)
     if not payload then return true end
 
     local action = payload.action
@@ -58,7 +61,7 @@ exports.ox_inventory:registerHook('swapItems', function(payload)
     return true
 end)
 
-exports.ox_inventory:registerHook('createItem', function(payload)
+exports[inv]:registerHook('createItem', function(payload)
     if not payload or not payload.item then return true end
 
     local itemName = payload.item.name
@@ -92,7 +95,7 @@ exports.ox_inventory:registerHook('createItem', function(payload)
     return true
 end)
 
-exports.ox_inventory:registerHook('buyItem', function(payload)
+exports[inv]:registerHook('buyItem', function(payload)
     if not payload then return true end
 
     local itemName = payload.itemName
@@ -112,7 +115,7 @@ exports.ox_inventory:registerHook('buyItem', function(payload)
     return false
 end)
 
-exports.ox_inventory:registerHook('usingItem', function(payload)
+exports[inv]:registerHook('usingItem', function(payload)
     if not payload or not payload.item then return true end
 
     local itemName = payload.item.name
