@@ -1,10 +1,9 @@
 --[[
-    Startup orchestrator - waits for oxmysql, provisions the schema, loads the
-    cache, then flips NEX.DbReady so the callbacks start serving requests.
+    Startup orchestrator. MySQL.ready fires once oxmysql has its DB connection
+    open, so we don't need a polling thread.
 ]]
 
-CreateThread(function()
-    while GetResourceState('oxmysql') ~= 'started' do Wait(100) end
+MySQL.ready(function()
     NEX.EnsureTable()
     NEX.RebuildCache()
     NEX.DbReady = true
