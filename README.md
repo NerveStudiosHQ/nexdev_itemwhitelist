@@ -4,11 +4,10 @@ Drag-and-drop item whitelist for **ox_inventory**. Lock items down by **player**
 
 ## Features
 
-- **Three scopes per entry**:
-  - **Global** — soulbound; nobody can drop, trade, stash or vehicle-store this item.
+- **Two scopes per entry**:
   - **Job** — only members of a specific job can have / trade / use the item.
   - **Player** — locks the item to a specific identifier (citizenid for QBox/QBCore, identifier for ESX). Type a **server ID** and the script resolves the identifier automatically, or paste the identifier directly.
-- Multiple scopes can stack on the same item (e.g. *both* `job=police` and `job=sheriff`).
+- Multiple scopes can stack on the same item (e.g. *both* `job=police` and `job=sheriff`, or `job=police` + `identifier=ABC123` so the chief always keeps theirs).
 - Blocks drops, trades, vehicle/stash/container storage, shop purchases, and item use for unauthorized players.
 - Clean React/Tailwind admin menu — add, remove, search.
 - Optional Discord webhook logging for every blocked attempt.
@@ -53,8 +52,7 @@ For each entry pick a **scope**:
 
 | Scope | Picker input | Result |
 | --- | --- | --- |
-| **Global** | — | Soulbound. The item can never be dropped, traded, stored. |
-| **Job** | Job name | Only members of that job can have / trade / use it. |
+| **Job** | Job name | Only members of that job can have / trade / use it. Others can't pick it up, buy it, or be traded it. |
 | **Player** | Server ID *or* identifier | Only that player can have / trade / use it. Server IDs are resolved to citizenid/identifier automatically. |
 
 You can also bind `/whitelistmenu` to a key from **FiveM Settings → Key Bindings → FiveM**.
@@ -63,7 +61,7 @@ You can also bind `/whitelistmenu` to a key from **FiveM Settings → Key Bindin
 
 | Command | Description |
 | --- | --- |
-| `/addwhitelist <item\|weapon> <name> [scope] [value]` | Add an entry. `scope` is `global` (default), `job` or `identifier`. `value` is the job name or the player server ID / identifier. |
+| `/addwhitelist <item\|weapon> <name> <scope> <value>` | Add an entry. `scope` is `job` or `identifier`. `value` is the job name or the player server ID / identifier. |
 | `/removewhitelist <item\|weapon> <name>` | Remove **all** entries for that item/weapon. (Use the UI to remove one specific scope.) |
 | `/listwhitelist` | List everything with its scope. |
 | `/whitelistmenu` | Open the admin UI. |

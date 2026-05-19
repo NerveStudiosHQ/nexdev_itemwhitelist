@@ -4,7 +4,6 @@ import {
     FiBriefcase,
     FiCheckCircle,
     FiCrosshair,
-    FiGlobe,
     FiInbox,
     FiLoader,
     FiPackage,
@@ -19,8 +18,7 @@ import { nui } from './nui.js';
 import nexLogo from './assets/nex-logo.png';
 
 const SCOPES = [
-    { value: 'global', label: 'Global', icon: FiGlobe, hint: 'Soulbound — nobody can transfer.' },
-    { value: 'job', label: 'Job', icon: FiBriefcase, hint: 'Only members of this job can have / trade it.' },
+    { value: 'job', label: 'Job', icon: FiBriefcase, hint: 'Only members of this job can have / trade / use it.' },
     { value: 'identifier', label: 'Player', icon: FiUser, hint: 'Only this player (by server ID or identifier) can have it.' }
 ];
 
@@ -80,18 +78,17 @@ function Tab({ active, label, count, icon: Icon, onClick }) {
 }
 
 function ScopeBadge({ entry }) {
-    const scope = entry.scope || 'global';
+    const scope = entry.scope;
     const map = {
-        global: { Icon: FiGlobe, label: 'Global', tone: 'bg-ox-bright text-ox-bg' },
-        job: { Icon: FiBriefcase, label: entry.scopeValue || 'job', tone: 'bg-white/10 text-ox-bright' },
-        identifier: { Icon: FiUser, label: entry.scopeValue || 'player', tone: 'bg-white/10 text-ox-bright' }
+        job: { Icon: FiBriefcase, label: entry.scopeValue || 'job' },
+        identifier: { Icon: FiUser, label: entry.scopeValue || 'player' }
     };
-    const { Icon, label, tone } = map[scope];
+    const config = map[scope];
+    if (!config) return null;
+    const { Icon, label } = config;
     return (
         <span
-            className={
-                'inline-flex items-center gap-1 px-2 py-0.5 rounded-ox-sm text-[11px] font-medium ' + tone
-            }
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-ox-sm text-[11px] font-medium bg-white/10 text-ox-bright"
             title={scope === 'identifier' ? entry.scopeValue : undefined}
         >
             <Icon className="w-3 h-3" strokeWidth={2.5} />
@@ -203,7 +200,7 @@ export default function App() {
     const [busy, setBusy] = useState(false);
     const [search, setSearch] = useState('');
     const [draft, setDraft] = useState('');
-    const [scope, setScope] = useState('global');
+    const [scope, setScope] = useState('job');
     const [scopeValue, setScopeValue] = useState('');
     const [toast, setToast] = useState(null);
     const inputRef = useRef(null);
@@ -240,7 +237,7 @@ export default function App() {
                 document.getElementById('root')?.classList.remove('open');
                 setSearch('');
                 setDraft('');
-                setScope('global');
+                setScope('job');
                 setScopeValue('');
             }
         };
@@ -261,7 +258,7 @@ export default function App() {
     const handleAdd = async () => {
         const name = draft.trim();
         if (!name || busy) return;
-        if (scope !== 'global' && !scopeValue.trim()) {
+        if (!scopeValue.trim()) {
             showToast('error', scope === 'job' ? 'Enter a job name' : 'Enter a server ID or identifier');
             return;
         }
@@ -270,7 +267,7 @@ export default function App() {
             type: tab,
             name,
             scope,
-            scopeValue: scope === 'global' ? null : scopeValue.trim()
+            scopeValue: scopeValue.trim()
         });
         setBusy(false);
         if (res?.ok) {
@@ -416,24 +413,20 @@ export default function App() {
                 <div className="px-6 py-4 border-t border-ox-border bg-ox-bg/40 space-y-2">
                     <ScopeSelector value={scope} onChange={setScope} />
 
-                    {scope !== 'global' ? (
-                        <div className="slide-down-in overflow-hidden">
-                            <input
-                                type="text"
-                                value={scopeValue}
-                                onChange={(e) => setScopeValue(e.target.value)}
-                                onKeyDown={(e) => {
-                                    if (e.key === 'Enter') handleAdd();
-                                }}
-                                placeholder={
-                                    scope === 'job'
-                                        ? 'Job name (e.g. police)'
-                                        : 'Player server ID (e.g. 12) or identifier'
-                                }
-                                className="w-full bg-ox-card border border-ox-border focus:border-ox-border-light rounded-ox px-3 py-2.5 text-[14px] font-medium placeholder:text-ox-subtle placeholder:font-normal text-ox-bright font-mono transition-colors duration-150"
-                            />
-                        </div>
-                    ) : null}
+                    <input
+                        type="text"
+                        value={scopeValue}
+                        onChange={(e) => setScopeValue(e.target.value)}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter') handleAdd();
+                        }}
+                        placeholder={
+                            scope === 'job'
+                                ? 'Job name (e.g. police)'
+                                : 'Player server ID (e.g. 12) or identifier'
+                        }
+                        className="w-full bg-ox-card border border-ox-border focus:border-ox-border-light rounded-ox px-3 py-2.5 text-[14px] font-medium placeholder:text-ox-subtle placeholder:font-normal text-ox-bright font-mono transition-colors duration-150"
+                    />
 
                     <div className="flex gap-2">
                         <input
@@ -453,7 +446,7 @@ export default function App() {
                         />
                         <button
                             type="button"
-                            disabled={busy || !draft.trim() || (scope !== 'global' && !scopeValue.trim())}
+                            disabled={busy || !draft.trim() || !scopeValue.trim()}
                             onClick={handleAdd}
                             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-ox bg-ox-bright text-ox-bg text-[13px] font-semibold hover:bg-ox-text active:scale-[0.98] disabled:bg-white/15 disabled:text-ox-muted disabled:cursor-not-allowed transition-all duration-150"
                         >
