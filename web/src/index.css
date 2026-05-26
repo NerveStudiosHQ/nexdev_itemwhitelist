@@ -1,58 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@100;200;300;400;500;600;700;800;900&display=swap');
 @import 'tailwindcss';
-
-/* ═══════════════════════════════════════════════════════════════
-   FONT FACES (self-hosted, sourced from dui)
-   ═══════════════════════════════════════════════════════════════ */
-
-@font-face {
-    font-family: 'Inter';
-    src: url('./assets/fonts/Inter_18pt-Light.ttf') format('truetype');
-    font-weight: 300;
-    font-style: normal;
-    font-display: swap;
-}
-@font-face {
-    font-family: 'Inter';
-    src: url('./assets/fonts/Inter_18pt-Regular.ttf') format('truetype');
-    font-weight: 400;
-    font-style: normal;
-    font-display: swap;
-}
-@font-face {
-    font-family: 'Inter';
-    src: url('./assets/fonts/Inter_18pt-Medium.ttf') format('truetype');
-    font-weight: 500;
-    font-style: normal;
-    font-display: swap;
-}
-@font-face {
-    font-family: 'Inter';
-    src: url('./assets/fonts/Inter_18pt-SemiBold.ttf') format('truetype');
-    font-weight: 600;
-    font-style: normal;
-    font-display: swap;
-}
-@font-face {
-    font-family: 'Inter';
-    src: url('./assets/fonts/Inter_18pt-Bold.ttf') format('truetype');
-    font-weight: 700;
-    font-style: normal;
-    font-display: swap;
-}
-@font-face {
-    font-family: 'Inter';
-    src: url('./assets/fonts/Inter_18pt-ExtraBold.ttf') format('truetype');
-    font-weight: 800;
-    font-style: normal;
-    font-display: swap;
-}
-@font-face {
-    font-family: 'Roboto Mono';
-    src: url('./assets/fonts/RobotoMono-Regular.ttf') format('truetype');
-    font-weight: 400;
-    font-style: normal;
-    font-display: swap;
-}
 
 /* ═══════════════════════════════════════════════════════════════
    TAILWIND THEME (ox-lib palette + radii + animations)
@@ -60,7 +7,7 @@
 
 @theme {
     --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
-    --font-mono: 'Roboto Mono', ui-monospace, monospace;
+    --font-mono: 'Inter', system-ui, -apple-system, sans-serif;
 
     --color-ox-bg: #09090b;
     --color-ox-surface: #0f0f11;
@@ -183,7 +130,7 @@ body,
 
 code,
 .font-mono {
-    font-family: 'Roboto Mono', ui-monospace, monospace;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
 }
 
 input,
