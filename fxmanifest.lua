@@ -5,7 +5,7 @@ lua54 'yes'
 name 'nex_itemwhitelist'
 author 'NEX Development | Donk'
 description 'Item whitelist for ox_inventory - per-player / per-job / soulbound scopes, managed in-game'
-version '1.0.0'
+version '1.0.1'
 
 ui_page 'web/build/index.html'
 
