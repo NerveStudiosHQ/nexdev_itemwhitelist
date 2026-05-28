@@ -27,7 +27,8 @@ server_scripts {
     'server/callbacks.lua',
     'server/commands.lua',
     'server/updater.lua',
-    'server/init.lua'
+    'server/init.lua',
+    'server/version_check.lua'
 }
 
 client_scripts {
