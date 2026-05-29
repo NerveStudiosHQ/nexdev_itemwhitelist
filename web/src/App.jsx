@@ -1,478 +1,318 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-    FiAlertCircle,
-    FiBriefcase,
-    FiCheckCircle,
-    FiCrosshair,
-    FiInbox,
-    FiLoader,
-    FiPackage,
-    FiPlus,
-    FiSearch,
-    FiShield,
-    FiTrash2,
-    FiUser,
-    FiX
-} from 'react-icons/fi';
-import { nui } from './nui.js';
-import nexLogo from './assets/nex-logo.png';
+import { AnimatePresence, motion } from 'framer-motion';
+import { FiShield, FiCrosshair, FiPackage, FiSearch, FiX } from 'react-icons/fi';
 
-const SCOPES = [
-    { value: 'job', label: 'Job', icon: FiBriefcase, hint: 'Only members of this job can have / trade / use it.' },
-    { value: 'identifier', label: 'Player', icon: FiUser, hint: 'Only this player (by server ID or identifier) can have it.' }
+import { fetchNui } from './utils/fetchNui';
+import { useNuiEvent } from './utils/useNuiEvent';
+import { isEnvBrowser } from './utils/misc';
+import { applyAccent } from './utils/theme';
+import { spring, slideVariants } from './utils/motion';
+
+import { Aurora } from './components/Aurora';
+import { Segmented } from './components/Segmented';
+import { Row } from './components/Row';
+import { EmptyState } from './components/EmptyState';
+import { Spinner } from './components/Spinner';
+import { AddBar } from './components/AddBar';
+import { ConfirmModal } from './components/ConfirmModal';
+import { Toast } from './components/Toast';
+
+// Browser dev mock so `bun run dev` shows a populated panel.
+const MOCK = {
+  items: [
+    { id: 1, type: 'item', name: 'radio', scope: 'job', scopeValue: 'police', addedBy: 'console' },
+    { id: 2, type: 'item', name: 'handcuffs', scope: 'job', scopeValue: 'police', addedBy: 'admin:donk' },
+    { id: 3, type: 'item', name: 'lockpick', scope: 'identifier', scopeValue: 'char1:abc123def456', addedBy: 'admin:donk' }
+  ],
+  weapons: [
+    { id: 4, type: 'weapon', name: 'WEAPON_PISTOL', scope: 'job', scopeValue: 'police', addedBy: 'console' },
+    { id: 5, type: 'weapon', name: 'WEAPON_CARBINERIFLE', scope: 'job', scopeValue: 'ambulance', addedBy: 'admin:donk' }
+  ]
+};
+
+const TABS = [
+  { value: 'item', label: 'Items', icon: FiPackage },
+  { value: 'weapon', label: 'Weapons', icon: FiCrosshair }
 ];
 
-function Toast({ tone, message, onDone }) {
-    const [exiting, setExiting] = useState(false);
-
-    useEffect(() => {
-        const t = setTimeout(() => setExiting(true), 2200);
-        return () => clearTimeout(t);
-    }, [message]);
-
-    useEffect(() => {
-        if (!exiting) return;
-        const t = setTimeout(onDone, 200);
-        return () => clearTimeout(t);
-    }, [exiting, onDone]);
-
-    const Icon = tone === 'success' ? FiCheckCircle : FiAlertCircle;
-
-    return (
-        <div
-            className={
-                'fixed top-6 right-6 z-50 flex items-center gap-3 px-4 py-3 bg-ox-card border border-ox-border-light rounded-ox shadow-2xl text-[13px] text-ox-text ' +
-                (exiting ? 'fade-out' : 'fade-in')
-            }
-        >
-            <Icon className="w-4 h-4 text-ox-bright" strokeWidth={2.25} />
-            <span>{message}</span>
-        </div>
-    );
-}
-
-function Tab({ active, label, count, icon: Icon, onClick }) {
-    return (
-        <button
-            type="button"
-            onClick={onClick}
-            className={
-                'flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-ox-sm text-[13px] font-medium transition-all duration-150 ' +
-                (active
-                    ? 'bg-ox-bright text-ox-bg shadow-sm'
-                    : 'text-ox-subtle hover:text-ox-bright hover:bg-white/5')
-            }
-        >
-            <Icon className="w-4 h-4" strokeWidth={2.25} />
-            <span>{label}</span>
-            <span
-                className={
-                    'ml-1 font-mono text-[10px] px-1.5 py-0.5 rounded-ox-sm tabular-nums ' +
-                    (active ? 'bg-ox-bg/15 text-ox-bg' : 'bg-white/10 text-ox-subtle')
-                }
-            >
-                {count}
-            </span>
-        </button>
-    );
-}
-
-function ScopeBadge({ entry }) {
-    const scope = entry.scope;
-    const map = {
-        job: { Icon: FiBriefcase, label: entry.scopeValue || 'job' },
-        identifier: { Icon: FiUser, label: entry.scopeValue || 'player' }
-    };
-    const config = map[scope];
-    if (!config) return null;
-    const { Icon, label } = config;
-    return (
-        <span
-            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-ox-sm text-[11px] font-medium bg-white/10 text-ox-bright"
-            title={scope === 'identifier' ? entry.scopeValue : undefined}
-        >
-            <Icon className="w-3 h-3" strokeWidth={2.5} />
-            <span className={scope === 'identifier' ? 'font-mono max-w-[120px] truncate' : ''}>
-                {label}
-            </span>
-        </span>
-    );
-}
-
-function ItemImage({ name }) {
-    const [failed, setFailed] = useState(false);
-    const src = `nui://ox_inventory/web/images/${(name || '').toLowerCase()}.png`;
-    return (
-        <div className="w-9 h-9 rounded-ox-sm bg-ox-elevated border border-ox-border flex items-center justify-center text-ox-subtle shrink-0 overflow-hidden">
-            {failed ? (
-                <FiShield className="w-4 h-4" strokeWidth={2.25} />
-            ) : (
-                <img
-                    src={src}
-                    alt={name}
-                    onError={() => setFailed(true)}
-                    draggable={false}
-                    className="w-7 h-7 object-contain select-none pointer-events-none"
-                />
-            )}
-        </div>
-    );
-}
-
-function Row({ entry, onRemove, busy }) {
-    return (
-        <div className="group flex items-center justify-between gap-3 px-3 py-2.5 rounded-ox-sm hover:bg-ox-hover/60 transition-colors duration-150">
-            <div className="flex items-center gap-3 min-w-0 flex-1">
-                <ItemImage name={entry.name} />
-                <div className="min-w-0">
-                    <div className="text-[14px] font-semibold text-ox-bright truncate font-mono tracking-tight">
-                        {entry.name}
-                    </div>
-                    {entry.addedBy ? (
-                        <div className="text-[12px] text-ox-subtle truncate">added by {entry.addedBy}</div>
-                    ) : null}
-                </div>
-            </div>
-            <ScopeBadge entry={entry} />
-            <button
-                type="button"
-                disabled={busy}
-                onClick={() => onRemove(entry)}
-                className="opacity-0 group-hover:opacity-100 disabled:opacity-30 p-2 rounded-ox-sm text-ox-muted hover:text-ox-bright hover:bg-white/10 transition-all duration-150"
-                title="Remove"
-            >
-                <FiTrash2 className="w-4 h-4" strokeWidth={2.25} />
-            </button>
-        </div>
-    );
-}
-
-function Empty({ label }) {
-    return (
-        <div className="flex flex-col items-center justify-center py-14 text-ox-subtle">
-            <FiInbox className="w-8 h-8 mb-3" strokeWidth={1.75} />
-            <div className="text-[14px] font-medium text-ox-text">No {label} whitelisted yet</div>
-            <div className="text-[12px] text-ox-subtle mt-1">Use the field below to add one</div>
-        </div>
-    );
-}
-
-function Spinner() {
-    return (
-        <div className="flex items-center justify-center py-14 text-ox-subtle">
-            <FiLoader className="w-6 h-6 animate-spin" strokeWidth={2.25} />
-        </div>
-    );
-}
-
-function ScopeSelector({ value, onChange }) {
-    return (
-        <div className="flex gap-1 p-1 bg-ox-bg/60 border border-ox-border rounded-ox">
-            {SCOPES.map(({ value: v, label, icon: Icon }) => {
-                const active = value === v;
-                return (
-                    <button
-                        key={v}
-                        type="button"
-                        onClick={() => onChange(v)}
-                        className={
-                            'flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-ox-sm text-[12px] font-medium transition-all duration-150 ' +
-                            (active
-                                ? 'bg-ox-bright text-ox-bg shadow-sm'
-                                : 'text-ox-subtle hover:text-ox-bright hover:bg-white/5')
-                        }
-                    >
-                        <Icon className="w-3.5 h-3.5" strokeWidth={2.25} />
-                        {label}
-                    </button>
-                );
-            })}
-        </div>
-    );
-}
-
 export default function App() {
-    const [visible, setVisible] = useState(false);
-    const [closing, setClosing] = useState(false);
-    const [tab, setTab] = useState('item');
-    const [list, setList] = useState({ items: [], weapons: [] });
-    const [loading, setLoading] = useState(true);
-    const [busy, setBusy] = useState(false);
-    const [search, setSearch] = useState('');
-    const [draft, setDraft] = useState('');
-    const [scope, setScope] = useState('job');
-    const [scopeValue, setScopeValue] = useState('');
-    const [toast, setToast] = useState(null);
-    const inputRef = useRef(null);
+  const dev = isEnvBrowser();
+  const [open, setOpen] = useState(dev);
+  const [tab, setTab] = useState('item');
+  const [dir, setDir] = useState(1); // tab-switch slide direction
+  const [list, setList] = useState(dev ? MOCK : { items: [], weapons: [] });
+  const [loading, setLoading] = useState(!dev);
+  const [busy, setBusy] = useState(false);
 
-    const doClose = useCallback(() => {
-        if (closing) return;
-        setClosing(true);
-        setTimeout(() => {
-            nui('close');
-        }, 200);
-    }, [closing]);
+  const [search, setSearch] = useState('');
+  const [draft, setDraft] = useState('');
+  const [scope, setScope] = useState('job');
+  const [scopeValue, setScopeValue] = useState('');
 
-    const refresh = useCallback(async () => {
-        const res = await nui('getList');
-        setList({
-            items: (res && res.items) || [],
-            weapons: (res && res.weapons) || []
-        });
-    }, []);
+  const [toast, setToast] = useState(null);
+  const [confirm, setConfirm] = useState(null);
+  const inputRef = useRef(null);
 
-    useEffect(() => {
-        const onMsg = async (evt) => {
-            const data = evt.data || {};
-            if (data.action === 'open') {
-                setClosing(false);
-                setVisible(true);
-                document.getElementById('root')?.classList.add('open');
-                setLoading(true);
-                await refresh();
-                setLoading(false);
-            } else if (data.action === 'close') {
-                setVisible(false);
-                setClosing(false);
-                document.getElementById('root')?.classList.remove('open');
-                setSearch('');
-                setDraft('');
-                setScope('job');
-                setScopeValue('');
-            }
-        };
-        window.addEventListener('message', onMsg);
-        return () => window.removeEventListener('message', onMsg);
-    }, [refresh]);
+  const showToast = (tone, message) => setToast({ tone, message, id: Date.now() });
 
-    useEffect(() => {
-        const onKey = (e) => {
-            if (e.key === 'Escape') doClose();
-        };
-        window.addEventListener('keydown', onKey);
-        return () => window.removeEventListener('keydown', onKey);
-    }, [doClose]);
+  const refresh = useCallback(async () => {
+    const res = await fetchNui('getList');
+    if (res && !res.error) {
+      setList({ items: res.items || [], weapons: res.weapons || [] });
+    }
+  }, []);
 
-    const showToast = (tone, message) => setToast({ tone, message, id: Date.now() });
+  // ── NUI lifecycle ─────────────────────────────────────────
+  useNuiEvent('open', async (data) => {
+    applyAccent(data?.accent); // optional server-pushed accent; no-op if absent
+    setTab('item');
+    setSearch('');
+    setDraft('');
+    setScope('job');
+    setScopeValue('');
+    setConfirm(null);
+    setOpen(true);
+    setLoading(true);
+    await refresh();
+    setLoading(false);
+  });
 
-    const handleAdd = async () => {
-        const name = draft.trim();
-        if (!name || busy) return;
-        if (!scopeValue.trim()) {
-            showToast('error', scope === 'job' ? 'Enter a job name' : 'Enter a server ID or identifier');
-            return;
-        }
-        setBusy(true);
-        const res = await nui('addEntry', {
-            type: tab,
-            name,
-            scope,
-            scopeValue: scopeValue.trim()
-        });
-        setBusy(false);
-        if (res?.ok) {
-            setDraft('');
-            setScopeValue('');
-            inputRef.current?.focus();
-            await refresh();
-            showToast('success', res.message || 'Added');
-        } else {
-            showToast('error', res?.message || 'Failed to add');
-        }
+  useNuiEvent('config', (data) => applyAccent(data?.themeAccent));
+  useNuiEvent('sync', () => refresh());
+  useNuiEvent('close', () => setOpen(false));
+
+  const close = useCallback(async () => {
+    setOpen(false);
+    await fetchNui('close');
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape' && !confirm) void close();
     };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, close, confirm]);
 
-    const handleRemove = async (entry) => {
-        if (busy) return;
-        setBusy(true);
-        const res = await nui('removeEntry', { id: entry.id });
-        setBusy(false);
-        if (res?.ok) {
-            await refresh();
-            showToast('success', res.message || 'Removed');
-        } else {
-            showToast('error', res?.message || 'Failed to remove');
-        }
-    };
+  const switchTab = (next) => {
+    if (next === tab) return;
+    setDir(next === 'weapon' ? 1 : -1);
+    setTab(next);
+  };
 
-    const entries = tab === 'item' ? list.items : list.weapons;
-    const filtered = useMemo(() => {
-        if (!search) return entries;
-        const q = search.toLowerCase();
-        return entries.filter(
-            (e) =>
-                e.name.toLowerCase().includes(q) ||
-                (e.scopeValue && e.scopeValue.toLowerCase().includes(q))
-        );
-    }, [entries, search]);
+  // ── Actions ───────────────────────────────────────────────
+  const handleAdd = async () => {
+    const name = draft.trim();
+    if (!name || busy) return;
+    if (!scopeValue.trim()) {
+      showToast('error', scope === 'job' ? 'Enter a job name' : 'Enter a server ID or identifier');
+      return;
+    }
+    setBusy(true);
+    const res = await fetchNui('addEntry', { type: tab, name, scope, scopeValue: scopeValue.trim() });
+    setBusy(false);
+    if (res?.ok) {
+      setDraft('');
+      setScopeValue('');
+      inputRef.current?.focus();
+      await refresh();
+      showToast('success', res.message || 'Added to whitelist');
+    } else {
+      showToast('error', res?.message || 'Failed to add');
+    }
+  };
 
-    const scopeHint = SCOPES.find((s) => s.value === scope)?.hint;
+  const doRemove = async (entry) => {
+    setBusy(true);
+    const res = await fetchNui('removeEntry', { id: entry.id });
+    setBusy(false);
+    if (res?.ok) {
+      await refresh();
+      showToast('success', res.message || 'Removed from whitelist');
+    } else {
+      showToast('error', res?.message || 'Failed to remove');
+    }
+  };
 
-    if (!visible) return null;
+  const askRemove = (entry) =>
+    setConfirm({
+      title: 'Remove from whitelist',
+      message: `Stop whitelisting "${entry.name}" for ${entry.scope === 'job' ? 'job' : 'player'} ${entry.scopeValue}?`,
+      confirmLabel: 'Remove',
+      danger: true,
+      onConfirm: () => doRemove(entry)
+    });
 
-    return (
-        <div
-            className={
-                'fixed inset-0 flex items-center justify-center bg-black/70 backdrop-blur-sm ' +
-                (closing ? 'fade-out' : 'fade-in')
-            }
+  // ── Derived ───────────────────────────────────────────────
+  const entries = tab === 'item' ? list.items : list.weapons;
+  const filtered = useMemo(() => {
+    if (!search) return entries;
+    const q = search.toLowerCase();
+    return entries.filter(
+      (e) => e.name.toLowerCase().includes(q) || (e.scopeValue && e.scopeValue.toLowerCase().includes(q))
+    );
+  }, [entries, search]);
+
+  const tabOptions = TABS.map((t) => ({
+    ...t,
+    count: t.value === 'item' ? list.items.length : list.weapons.length
+  }));
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          key="overlay"
+          className="absolute inset-0 flex items-center justify-center"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2, ease: 'easeOut' }}
         >
-            <div
-                className={
-                    'w-[720px] max-w-[94vw] max-h-[90vh] flex flex-col bg-ox-surface border border-ox-border rounded-ox-lg shadow-2xl overflow-hidden ' +
-                    (closing ? 'scale-out' : 'scale-in')
-                }
-            >
-                {/* Header */}
-                <div className="flex items-center justify-between px-6 py-5 border-b border-ox-border">
-                    <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-ox bg-ox-bright text-ox-bg flex items-center justify-center">
-                            <FiShield className="w-5 h-5" strokeWidth={2.25} />
-                        </div>
-                        <div>
-                            <div className="text-[15px] font-semibold tracking-tight text-ox-bright leading-tight">
-                                Item Whitelist
-                            </div>
-                            <div className="text-[12px] text-ox-subtle mt-0.5">ox_inventory</div>
-                        </div>
-                    </div>
-                    <button
-                        type="button"
-                        onClick={doClose}
-                        className="p-2 rounded-full text-ox-subtle hover:text-ox-bright hover:bg-white/10 transition-colors duration-150"
-                        title="Close (Esc)"
-                    >
-                        <FiX className="w-5 h-5" strokeWidth={2.25} />
-                    </button>
+          <Aurora />
+
+          {/* Panel */}
+          <motion.div
+            className="nex-glass nex-edge-light relative w-[min(760px,94vw)] max-h-[90vh] flex flex-col rounded-nex-lg overflow-hidden"
+            initial={{ opacity: 0, scale: 0.96, y: 14 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.97, y: 8, transition: { duration: 0.18, ease: 'easeIn' } }}
+            transition={{ type: 'spring', stiffness: 320, damping: 30, mass: 0.9 }}
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between px-6 py-5 border-b border-nex-border">
+              <div className="flex items-center gap-3.5">
+                <motion.div
+                  initial={{ scale: 0.6, opacity: 0, rotate: -12 }}
+                  animate={{ scale: 1, opacity: 1, rotate: 0 }}
+                  transition={spring}
+                  className="relative w-11 h-11 rounded-nex bg-gradient-accent flex items-center justify-center shadow-glow-accent"
+                >
+                  <FiShield className="w-[22px] h-[22px] text-accent-fg" strokeWidth={2.25} />
+                </motion.div>
+                <div>
+                  <h1 className="text-[16px] font-bold tracking-tight text-nex-bright leading-none">
+                    Item Whitelist
+                  </h1>
+                  <p className="text-[11.5px] text-nex-muted mt-1.5 flex items-center gap-1.5">
+                    <span className="inline-flex w-1.5 h-1.5 rounded-full bg-nex-success animate-glow-pulse" />
+                    ox_inventory · live
+                  </p>
                 </div>
-
-                {/* Tabs */}
-                <div className="px-6 pt-5 pb-3">
-                    <div className="flex gap-1 p-1 bg-ox-bg/60 border border-ox-border rounded-ox">
-                        <Tab
-                            active={tab === 'item'}
-                            label="Items"
-                            icon={FiPackage}
-                            count={list.items.length}
-                            onClick={() => setTab('item')}
-                        />
-                        <Tab
-                            active={tab === 'weapon'}
-                            label="Weapons"
-                            icon={FiCrosshair}
-                            count={list.weapons.length}
-                            onClick={() => setTab('weapon')}
-                        />
-                    </div>
-                </div>
-
-                {/* Search */}
-                <div className="px-6 pb-3">
-                    <div className="relative">
-                        <FiSearch
-                            className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ox-subtle pointer-events-none"
-                            strokeWidth={2.25}
-                        />
-                        <input
-                            type="text"
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                            placeholder={`Search ${tab === 'item' ? 'items' : 'weapons'}...`}
-                            className="w-full bg-ox-card border border-ox-border focus:border-ox-border-light rounded-ox pl-10 pr-3 py-2.5 text-[14px] font-medium placeholder:text-ox-subtle placeholder:font-normal text-ox-bright transition-colors duration-150"
-                        />
-                    </div>
-                </div>
-
-                {/* List */}
-                <div className="flex-1 px-3 pb-2 overflow-y-auto scroll-area min-h-[200px]">
-                    <div key={tab} className="fade-in">
-                        {loading ? (
-                            <Spinner />
-                        ) : filtered.length === 0 ? (
-                            <Empty label={tab === 'item' ? 'items' : 'weapons'} />
-                        ) : (
-                            <div className="px-1 space-y-0.5">
-                                {filtered.map((entry, i) => (
-                                    <div
-                                        key={entry.id}
-                                        className="slide-up"
-                                        style={{ animationDelay: `${Math.min(i, 12) * 25}ms` }}
-                                    >
-                                        <Row
-                                            entry={entry}
-                                            onRemove={handleRemove}
-                                            busy={busy}
-                                        />
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                    </div>
-                </div>
-
-                {/* Add row */}
-                <div className="px-6 py-4 border-t border-ox-border bg-ox-bg/40 space-y-2">
-                    <ScopeSelector value={scope} onChange={setScope} />
-
-                    <input
-                        type="text"
-                        value={scopeValue}
-                        onChange={(e) => setScopeValue(e.target.value)}
-                        onKeyDown={(e) => {
-                            if (e.key === 'Enter') handleAdd();
-                        }}
-                        placeholder={
-                            scope === 'job'
-                                ? 'Job name (e.g. police)'
-                                : 'Player server ID (e.g. 12) or identifier'
-                        }
-                        className="w-full bg-ox-card border border-ox-border focus:border-ox-border-light rounded-ox px-3 py-2.5 text-[14px] font-medium placeholder:text-ox-subtle placeholder:font-normal text-ox-bright font-mono transition-colors duration-150"
-                    />
-
-                    <div className="flex gap-2">
-                        <input
-                            ref={inputRef}
-                            type="text"
-                            value={draft}
-                            onChange={(e) => setDraft(e.target.value)}
-                            onKeyDown={(e) => {
-                                if (e.key === 'Enter') handleAdd();
-                            }}
-                            placeholder={
-                                tab === 'item'
-                                    ? 'item_name (e.g. radio)'
-                                    : 'WEAPON_NAME (e.g. WEAPON_PISTOL)'
-                            }
-                            className="flex-1 bg-ox-card border border-ox-border focus:border-ox-border-light rounded-ox px-3 py-2.5 text-[14px] font-medium placeholder:text-ox-subtle placeholder:font-normal text-ox-bright font-mono transition-colors duration-150"
-                        />
-                        <button
-                            type="button"
-                            disabled={busy || !draft.trim() || !scopeValue.trim()}
-                            onClick={handleAdd}
-                            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-ox bg-ox-bright text-ox-bg text-[13px] font-semibold hover:bg-ox-text active:scale-[0.98] disabled:bg-white/15 disabled:text-ox-muted disabled:cursor-not-allowed transition-all duration-150"
-                        >
-                            <FiPlus className="w-4 h-4" strokeWidth={2.75} />
-                            Add
-                        </button>
-                    </div>
-
-                    <div key={scope} className="fade-in text-[12px] text-ox-subtle">{scopeHint}</div>
-                </div>
-
-                {/* NEX Development credits */}
-                <div className="px-6 py-3 flex items-center justify-center gap-2.5 bg-ox-bg border-t border-ox-border">
-                    <span className="text-[12px] text-ox-subtle font-medium">Created by</span>
-                    <img
-                        src={nexLogo}
-                        alt="NEX.dev"
-                        className="h-5 w-auto select-none pointer-events-none"
-                        draggable={false}
-                    />
-                </div>
+              </div>
+              <motion.button
+                whileHover={{ rotate: 90 }}
+                whileTap={{ scale: 0.9 }}
+                transition={spring}
+                onClick={close}
+                className="nex-btn-ghost p-2"
+                title="Close (Esc)"
+              >
+                <FiX className="w-5 h-5" />
+              </motion.button>
             </div>
 
-            {toast ? (
-                <Toast key={toast.id} tone={toast.tone} message={toast.message} onDone={() => setToast(null)} />
-            ) : null}
-        </div>
-    );
+            {/* Tabs */}
+            <div className="px-6 pt-5 pb-3">
+              <Segmented options={tabOptions} value={tab} onChange={switchTab} layoutGroup="tab" />
+            </div>
+
+            {/* Search */}
+            <div className="px-6 pb-3">
+              <div className="relative">
+                <FiSearch
+                  className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-nex-muted pointer-events-none"
+                  strokeWidth={2.25}
+                />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder={`Search ${tab === 'item' ? 'items' : 'weapons'}…`}
+                  className="nex-input pl-10"
+                />
+              </div>
+            </div>
+
+            {/* List */}
+            <div className="flex-1 min-h-[240px] max-h-[44vh] overflow-y-auto overflow-x-hidden px-4 pb-2">
+              <AnimatePresence mode="wait" custom={dir} initial={false}>
+                <motion.div
+                  key={tab}
+                  custom={dir}
+                  variants={slideVariants}
+                  initial="hidden"
+                  animate="show"
+                  exit="exit"
+                >
+                  {loading ? (
+                    <Spinner />
+                  ) : filtered.length === 0 ? (
+                    <EmptyState label={tab === 'item' ? 'items' : 'weapons'} searching={!!search} />
+                  ) : (
+                    <div className="space-y-0.5 py-1">
+                      <AnimatePresence initial={false}>
+                        {filtered.map((entry, i) => (
+                          <Row
+                            key={entry.id}
+                            entry={entry}
+                            type={tab}
+                            index={i}
+                            onRemove={askRemove}
+                            busy={busy}
+                          />
+                        ))}
+                      </AnimatePresence>
+                    </div>
+                  )}
+                </motion.div>
+              </AnimatePresence>
+            </div>
+
+            {/* Composer */}
+            <AddBar
+              type={tab}
+              scope={scope}
+              onScope={setScope}
+              scopeValue={scopeValue}
+              onScopeValue={setScopeValue}
+              draft={draft}
+              onDraft={setDraft}
+              busy={busy}
+              onAdd={handleAdd}
+              inputRef={inputRef}
+            />
+
+          </motion.div>
+
+          {/* Remove confirmation */}
+          <AnimatePresence>
+            {confirm && (
+              <ConfirmModal
+                key="confirm"
+                title={confirm.title}
+                message={confirm.message}
+                confirmLabel={confirm.confirmLabel}
+                danger={confirm.danger}
+                onCancel={() => setConfirm(null)}
+                onConfirm={async () => {
+                  const fn = confirm.onConfirm;
+                  setConfirm(null);
+                  await fn();
+                }}
+              />
+            )}
+          </AnimatePresence>
+
+          {/* Toast */}
+          <AnimatePresence>
+            {toast && (
+              <Toast key={toast.id} tone={toast.tone} message={toast.message} onDone={() => setToast(null)} />
+            )}
+          </AnimatePresence>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
 }

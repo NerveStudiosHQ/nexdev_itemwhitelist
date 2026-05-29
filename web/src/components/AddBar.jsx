@@ -1,0 +1,76 @@
+import { AnimatePresence, motion } from 'framer-motion';
+import { FiBriefcase, FiUser, FiPlus } from 'react-icons/fi';
+import { Segmented } from './Segmented';
+import { spring } from '../utils/motion';
+
+export const SCOPES = [
+  { value: 'job', label: 'Job', icon: FiBriefcase, hint: 'Only members of this job can have / trade / use it.' },
+  { value: 'identifier', label: 'Player', icon: FiUser, hint: 'Only this player (by server ID or identifier) can have it.' }
+];
+
+// The composer at the bottom of the panel: choose a scope, fill in the target
+// and the item/weapon name, then add. Fully controlled by App.
+export function AddBar({
+  type, scope, onScope, scopeValue, onScopeValue,
+  draft, onDraft, busy, onAdd, inputRef
+}) {
+  const hint = SCOPES.find((s) => s.value === scope)?.hint;
+  const canAdd = !busy && draft.trim() && scopeValue.trim();
+
+  return (
+    <div className="px-6 py-4 border-t border-nex-border bg-black/25 space-y-2.5">
+      <Segmented
+        options={SCOPES}
+        value={scope}
+        onChange={onScope}
+        layoutGroup="scope"
+      />
+
+      <input
+        type="text"
+        value={scopeValue}
+        onChange={(e) => onScopeValue(e.target.value)}
+        onKeyDown={(e) => e.key === 'Enter' && onAdd()}
+        placeholder={scope === 'job' ? 'Job name (e.g. police)' : 'Player server ID (e.g. 12) or identifier'}
+        className="nex-input nex-input-mono"
+      />
+
+      <div className="flex gap-2">
+        <input
+          ref={inputRef}
+          type="text"
+          value={draft}
+          onChange={(e) => onDraft(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && onAdd()}
+          placeholder={type === 'item' ? 'item_name (e.g. radio)' : 'WEAPON_NAME (e.g. WEAPON_PISTOL)'}
+          className="nex-input nex-input-mono flex-1"
+        />
+        <motion.button
+          type="button"
+          disabled={!canAdd}
+          onClick={onAdd}
+          whileTap={canAdd ? { scale: 0.97 } : undefined}
+          className="nex-btn-primary px-5 shrink-0"
+        >
+          <FiPlus className="w-4 h-4" strokeWidth={2.75} />
+          Add
+        </motion.button>
+      </div>
+
+      <div className="h-4 overflow-hidden">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={scope}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={spring}
+            className="text-[12px] text-nex-muted leading-tight"
+          >
+            {hint}
+          </motion.div>
+        </AnimatePresence>
+      </div>
+    </div>
+  );
+}
