@@ -9,9 +9,10 @@ export const SCOPES = [
 ];
 
 // The composer at the bottom of the panel: choose a scope, fill in the target
-// and the item/weapon name, then add. Fully controlled by App.
+// and the entry name, then add. Type (item vs weapon) is auto-detected from the
+// name (anything starting with WEAPON_ is treated as a weapon). Fully controlled by App.
 export function AddBar({
-  type, scope, onScope, scopeValue, onScopeValue,
+  scope, onScope, scopeValue, onScopeValue,
   draft, onDraft, busy, onAdd, inputRef
 }) {
   const hint = SCOPES.find((s) => s.value === scope)?.hint;
@@ -42,7 +43,7 @@ export function AddBar({
           value={draft}
           onChange={(e) => onDraft(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && onAdd()}
-          placeholder={type === 'item' ? 'item_name (e.g. radio)' : 'WEAPON_NAME (e.g. WEAPON_PISTOL)'}
+          placeholder="item_name or WEAPON_NAME (e.g. radio, WEAPON_PISTOL)"
           className="nex-input nex-input-mono flex-1"
         />
         <motion.button

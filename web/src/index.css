@@ -182,18 +182,8 @@ input::placeholder, textarea::placeholder { color: #8b8b95; }
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   LIVING BACKGROUND + EFFECTS
+   EFFECTS
    ═══════════════════════════════════════════════════════════════ */
-
-/* Soft, blurred accent glow blob (CEF renders element-level filter:blur). */
-.nex-glow {
-  position: absolute;
-  border-radius: 9999px;
-  background: rgb(var(--nex-accent-rgb));
-  filter: blur(50px);
-  opacity: 0.16;
-  pointer-events: none;
-}
 
 /* Faint moving sheen for headers / heroes. */
 .nex-sheen { position: relative; overflow: hidden; }

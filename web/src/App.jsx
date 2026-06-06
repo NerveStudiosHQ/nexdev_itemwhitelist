@@ -1,15 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { FiShield, FiCrosshair, FiPackage, FiSearch, FiX } from 'react-icons/fi';
+import { FiSearch, FiX } from 'react-icons/fi';
 
 import { fetchNui } from './utils/fetchNui';
 import { useNuiEvent } from './utils/useNuiEvent';
 import { isEnvBrowser } from './utils/misc';
 import { applyAccent } from './utils/theme';
-import { spring, slideVariants } from './utils/motion';
+import { spring } from './utils/motion';
 
-import { Aurora } from './components/Aurora';
-import { Segmented } from './components/Segmented';
 import { Row } from './components/Row';
 import { EmptyState } from './components/EmptyState';
 import { Spinner } from './components/Spinner';
@@ -30,16 +28,11 @@ const MOCK = {
   ]
 };
 
-const TABS = [
-  { value: 'item', label: 'Items', icon: FiPackage },
-  { value: 'weapon', label: 'Weapons', icon: FiCrosshair }
-];
+const detectType = (name) => (name || '').trim().toUpperCase().startsWith('WEAPON_') ? 'weapon' : 'item';
 
 export default function App() {
   const dev = isEnvBrowser();
   const [open, setOpen] = useState(dev);
-  const [tab, setTab] = useState('item');
-  const [dir, setDir] = useState(1); // tab-switch slide direction
   const [list, setList] = useState(dev ? MOCK : { items: [], weapons: [] });
   const [loading, setLoading] = useState(!dev);
   const [busy, setBusy] = useState(false);
@@ -64,8 +57,7 @@ export default function App() {
 
   // ── NUI lifecycle ─────────────────────────────────────────
   useNuiEvent('open', async (data) => {
-    applyAccent(data?.accent); // optional server-pushed accent; no-op if absent
-    setTab('item');
+    applyAccent(data?.accent);
     setSearch('');
     setDraft('');
     setScope('job');
@@ -95,12 +87,6 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, [open, close, confirm]);
 
-  const switchTab = (next) => {
-    if (next === tab) return;
-    setDir(next === 'weapon' ? 1 : -1);
-    setTab(next);
-  };
-
   // ── Actions ───────────────────────────────────────────────
   const handleAdd = async () => {
     const name = draft.trim();
@@ -109,8 +95,9 @@ export default function App() {
       showToast('error', scope === 'job' ? 'Enter a job name' : 'Enter a server ID or identifier');
       return;
     }
+    const type = detectType(name);
     setBusy(true);
-    const res = await fetchNui('addEntry', { type: tab, name, scope, scopeValue: scopeValue.trim() });
+    const res = await fetchNui('addEntry', { type, name, scope, scopeValue: scopeValue.trim() });
     setBusy(false);
     if (res?.ok) {
       setDraft('');
@@ -145,7 +132,12 @@ export default function App() {
     });
 
   // ── Derived ───────────────────────────────────────────────
-  const entries = tab === 'item' ? list.items : list.weapons;
+  const entries = useMemo(() => {
+    const items = (list.items || []).map((e) => ({ ...e, type: 'item' }));
+    const weapons = (list.weapons || []).map((e) => ({ ...e, type: 'weapon' }));
+    return [...items, ...weapons].sort((a, b) => a.name.localeCompare(b.name));
+  }, [list]);
+
   const filtered = useMemo(() => {
     if (!search) return entries;
     const q = search.toLowerCase();
@@ -153,11 +145,6 @@ export default function App() {
       (e) => e.name.toLowerCase().includes(q) || (e.scopeValue && e.scopeValue.toLowerCase().includes(q))
     );
   }, [entries, search]);
-
-  const tabOptions = TABS.map((t) => ({
-    ...t,
-    count: t.value === 'item' ? list.items.length : list.weapons.length
-  }));
 
   return (
     <AnimatePresence>
@@ -170,8 +157,6 @@ export default function App() {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2, ease: 'easeOut' }}
         >
-          <Aurora />
-
           {/* Panel */}
           <motion.div
             className="nex-glass nex-edge-light relative w-[min(760px,94vw)] max-h-[90vh] flex flex-col rounded-nex-lg overflow-hidden"
@@ -182,24 +167,14 @@ export default function App() {
           >
             {/* Header */}
             <div className="flex items-center justify-between px-6 py-5 border-b border-nex-border">
-              <div className="flex items-center gap-3.5">
-                <motion.div
-                  initial={{ scale: 0.6, opacity: 0, rotate: -12 }}
-                  animate={{ scale: 1, opacity: 1, rotate: 0 }}
-                  transition={spring}
-                  className="relative w-11 h-11 rounded-nex bg-gradient-accent flex items-center justify-center shadow-glow-accent"
-                >
-                  <FiShield className="w-[22px] h-[22px] text-accent-fg" strokeWidth={2.25} />
-                </motion.div>
-                <div>
-                  <h1 className="text-[16px] font-bold tracking-tight text-nex-bright leading-none">
-                    Item Whitelist
-                  </h1>
-                  <p className="text-[11.5px] text-nex-muted mt-1.5 flex items-center gap-1.5">
-                    <span className="inline-flex w-1.5 h-1.5 rounded-full bg-nex-success animate-glow-pulse" />
-                    ox_inventory · live
-                  </p>
-                </div>
+              <div>
+                <h1 className="text-[16px] font-bold tracking-tight text-nex-bright leading-none">
+                  Item Whitelist
+                </h1>
+                <p className="text-[11.5px] text-nex-muted mt-1.5 flex items-center gap-1.5">
+                  <span className="inline-flex w-1.5 h-1.5 rounded-full bg-nex-success animate-glow-pulse" />
+                  ox_inventory · live
+                </p>
               </div>
               <motion.button
                 whileHover={{ rotate: 90 }}
@@ -213,13 +188,8 @@ export default function App() {
               </motion.button>
             </div>
 
-            {/* Tabs */}
-            <div className="px-6 pt-5 pb-3">
-              <Segmented options={tabOptions} value={tab} onChange={switchTab} layoutGroup="tab" />
-            </div>
-
             {/* Search */}
-            <div className="px-6 pb-3">
+            <div className="px-6 pt-5 pb-3">
               <div className="relative">
                 <FiSearch
                   className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-nex-muted pointer-events-none"
@@ -229,7 +199,7 @@ export default function App() {
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder={`Search ${tab === 'item' ? 'items' : 'weapons'}…`}
+                  placeholder="Search whitelist…"
                   className="nex-input pl-10"
                 />
               </div>
@@ -237,42 +207,30 @@ export default function App() {
 
             {/* List */}
             <div className="flex-1 min-h-[240px] max-h-[44vh] overflow-y-auto overflow-x-hidden px-4 pb-2">
-              <AnimatePresence mode="wait" custom={dir} initial={false}>
-                <motion.div
-                  key={tab}
-                  custom={dir}
-                  variants={slideVariants}
-                  initial="hidden"
-                  animate="show"
-                  exit="exit"
-                >
-                  {loading ? (
-                    <Spinner />
-                  ) : filtered.length === 0 ? (
-                    <EmptyState label={tab === 'item' ? 'items' : 'weapons'} searching={!!search} />
-                  ) : (
-                    <div className="space-y-0.5 py-1">
-                      <AnimatePresence initial={false}>
-                        {filtered.map((entry, i) => (
-                          <Row
-                            key={entry.id}
-                            entry={entry}
-                            type={tab}
-                            index={i}
-                            onRemove={askRemove}
-                            busy={busy}
-                          />
-                        ))}
-                      </AnimatePresence>
-                    </div>
-                  )}
-                </motion.div>
-              </AnimatePresence>
+              {loading ? (
+                <Spinner />
+              ) : filtered.length === 0 ? (
+                <EmptyState label="entries" searching={!!search} />
+              ) : (
+                <div className="space-y-0.5 py-1">
+                  <AnimatePresence initial={false}>
+                    {filtered.map((entry, i) => (
+                      <Row
+                        key={entry.id}
+                        entry={entry}
+                        type={entry.type}
+                        index={i}
+                        onRemove={askRemove}
+                        busy={busy}
+                      />
+                    ))}
+                  </AnimatePresence>
+                </div>
+              )}
             </div>
 
             {/* Composer */}
             <AddBar
-              type={tab}
               scope={scope}
               onScope={setScope}
               scopeValue={scopeValue}
