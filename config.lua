@@ -115,17 +115,9 @@ Config.Notifications = {
 -- e.g. 'https://api.github.com/repos/<you>/<repo>/releases/latest'
 Config.UpdateCheck = ''
 
--- ============================================================
---  Discord logging (optional)
--- ============================================================
-Config.LogAttempts = true
-
-Config.Discord = {
-    webhook = '',
-    color   = 16711680,
-    title   = 'Whitelisted Items - Transfer Attempt Log',
-    footer  = 'NEX Whitelisted Items System'
-}
+-- NOTE: Everything Discord-related (role whitelisting bot + webhook logging)
+-- lives in `config_server.lua`. This file is a SHARED script - it is sent to
+-- every connecting client - so bot tokens / webhook URLs must never go here.
 
 -- NOTE: Whitelisted items / weapons themselves are NOT defined here.
 -- They live in the `nex_whitelist` MySQL table and are managed in-game

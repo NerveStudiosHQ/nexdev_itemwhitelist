@@ -20,8 +20,8 @@ lib.addCommand(commands.add or 'addwhitelist', {
     params = {
         { name = 'type',  type = 'string', help = 'item or weapon' },
         { name = 'name',  type = 'string', help = 'Item/weapon name' },
-        { name = 'scope', type = 'string', help = 'job | identifier' },
-        { name = 'value', type = 'string', help = 'Job name or player server ID (or raw identifier)' }
+        { name = 'scope', type = 'string', help = 'job | identifier | discord' },
+        { name = 'value', type = 'string', help = 'Job name, player server ID / identifier, or Discord role ID' }
     },
     restricted = adminGroup
 }, function(source, args)

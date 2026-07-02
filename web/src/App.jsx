@@ -20,7 +20,8 @@ const MOCK = {
   items: [
     { id: 1, type: 'item', name: 'radio', scope: 'job', scopeValue: 'police', addedBy: 'console' },
     { id: 2, type: 'item', name: 'handcuffs', scope: 'job', scopeValue: 'police', addedBy: 'admin:donk' },
-    { id: 3, type: 'item', name: 'lockpick', scope: 'identifier', scopeValue: 'char1:abc123def456', addedBy: 'admin:donk' }
+    { id: 3, type: 'item', name: 'lockpick', scope: 'identifier', scopeValue: 'char1:abc123def456', addedBy: 'admin:donk' },
+    { id: 6, type: 'item', name: 'vip_crate', scope: 'discord', scopeValue: '112233445566778899', scopeDisplay: 'Donator', addedBy: 'console' }
   ],
   weapons: [
     { id: 4, type: 'weapon', name: 'WEAPON_PISTOL', scope: 'job', scopeValue: 'police', addedBy: 'console' },
@@ -92,7 +93,14 @@ export default function App() {
     const name = draft.trim();
     if (!name || busy) return;
     if (!scopeValue.trim()) {
-      showToast('error', scope === 'job' ? 'Enter a job name' : 'Enter a server ID or identifier');
+      showToast(
+        'error',
+        scope === 'job'
+          ? 'Enter a job name'
+          : scope === 'discord'
+            ? 'Enter a Discord role ID or name'
+            : 'Enter a server ID or identifier'
+      );
       return;
     }
     const type = detectType(name);
@@ -125,7 +133,9 @@ export default function App() {
   const askRemove = (entry) =>
     setConfirm({
       title: 'Remove from whitelist',
-      message: `Stop whitelisting "${entry.name}" for ${entry.scope === 'job' ? 'job' : 'player'} ${entry.scopeValue}?`,
+      message: `Stop whitelisting "${entry.name}" for ${
+        { job: 'job', identifier: 'player', discord: 'Discord role' }[entry.scope] || 'scope'
+      } ${entry.scopeDisplay || entry.scopeValue}?`,
       confirmLabel: 'Remove',
       danger: true,
       onConfirm: () => doRemove(entry)
@@ -142,7 +152,10 @@ export default function App() {
     if (!search) return entries;
     const q = search.toLowerCase();
     return entries.filter(
-      (e) => e.name.toLowerCase().includes(q) || (e.scopeValue && e.scopeValue.toLowerCase().includes(q))
+      (e) =>
+        e.name.toLowerCase().includes(q) ||
+        (e.scopeValue && e.scopeValue.toLowerCase().includes(q)) ||
+        (e.scopeDisplay && e.scopeDisplay.toLowerCase().includes(q))
     );
   }, [entries, search]);
 

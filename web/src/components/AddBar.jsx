@@ -1,12 +1,20 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { FiBriefcase, FiUser, FiPlus } from 'react-icons/fi';
+import { FaDiscord } from 'react-icons/fa';
 import { Segmented } from './Segmented';
 import { spring } from '../utils/motion';
 
 export const SCOPES = [
   { value: 'job', label: 'Job', icon: FiBriefcase, hint: 'Only members of this job can have / trade / use it.' },
-  { value: 'identifier', label: 'Player', icon: FiUser, hint: 'Only this player (by server ID or identifier) can have it.' }
+  { value: 'identifier', label: 'Player', icon: FiUser, hint: 'Only this player (by server ID or identifier) can have it.' },
+  { value: 'discord', label: 'Discord', icon: FaDiscord, hint: 'Only members with this Discord role can have / trade / use it.' }
 ];
+
+const SCOPE_PLACEHOLDERS = {
+  job: 'Job name (e.g. police)',
+  identifier: 'Player server ID (e.g. 12) or identifier',
+  discord: 'Discord role ID or exact role name (e.g. Donator)'
+};
 
 // The composer at the bottom of the panel: choose a scope, fill in the target
 // and the entry name, then add. Type (item vs weapon) is auto-detected from the
@@ -32,7 +40,7 @@ export function AddBar({
         value={scopeValue}
         onChange={(e) => onScopeValue(e.target.value)}
         onKeyDown={(e) => e.key === 'Enter' && onAdd()}
-        placeholder={scope === 'job' ? 'Job name (e.g. police)' : 'Player server ID (e.g. 12) or identifier'}
+        placeholder={SCOPE_PLACEHOLDERS[scope]}
         className="nex-input nex-input-mono"
       />
 

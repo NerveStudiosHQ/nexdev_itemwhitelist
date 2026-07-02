@@ -15,6 +15,7 @@ function NEX.AuthLevel(source, itemName)
     for _, e in ipairs(entries) do
         if e.scope == 'job' and job and e.scopeValue == job then return 'authorized' end
         if e.scope == 'identifier' and identifier and e.scopeValue == identifier then return 'authorized' end
+        if e.scope == 'discord' and NEX.HasDiscordRole(source, e.scopeValue) then return 'authorized' end
     end
     return 'unauthorized'
 end

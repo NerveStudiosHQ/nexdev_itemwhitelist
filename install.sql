@@ -5,7 +5,7 @@ CREATE TABLE IF NOT EXISTS `nex_whitelist` (
     `id`           INT(11)     NOT NULL AUTO_INCREMENT,
     `type`         ENUM('item','weapon') NOT NULL,
     `name`         VARCHAR(64) NOT NULL,
-    `scope`        ENUM('job','identifier') NOT NULL,
+    `scope`        ENUM('job','identifier','discord') NOT NULL,
     `scope_value`  VARCHAR(128) NOT NULL,
     `added_by`     VARCHAR(64) DEFAULT NULL,
     `added_at`     TIMESTAMP   NOT NULL DEFAULT CURRENT_TIMESTAMP,

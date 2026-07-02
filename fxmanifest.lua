@@ -4,8 +4,8 @@ lua54 'yes'
 
 name 'nex_itemwhitelist'
 author 'NEX Development | Donk'
-description 'Item whitelist for ox_inventory - per-player / per-job / soulbound scopes, managed in-game'
-version '1.0.3'
+description 'Item whitelist for ox_inventory - per-player / per-job / Discord-role scopes, managed in-game'
+version '1.0.4'
 
 ui_page 'web/build/index.html'
 
@@ -17,11 +17,13 @@ shared_scripts {
 
 server_scripts {
     '@oxmysql/lib/MySQL.lua',
+    'config_server.lua',
     'server/framework.lua',
     'server/inventory.lua',
     'server/database.lua',
     'server/notify.lua',
     'server/discord.lua',
+    'server/discord_roles.lua',
     'server/auth.lua',
     'server/hooks.lua',
     'server/callbacks.lua',
@@ -52,5 +54,6 @@ dependencies {
 
 escrow_ignore {
     'config.lua',
+    'config_server.lua',
     'client/notify.lua',
 }
