@@ -3,7 +3,7 @@ game 'gta5'
 lua54 'yes'
 
 name 'nex_itemwhitelist'
-author 'NEX Development | Donk'
+author 'NEX.dev (donk & wreckz)'
 description 'Item whitelist for ox_inventory - per-player / per-job / Discord-role scopes, managed in-game'
 version '1.0.4'
 
