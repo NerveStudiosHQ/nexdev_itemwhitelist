@@ -51,6 +51,14 @@ function NEX.EnsureTable()
             MySQL.query.await("DELETE FROM nex_whitelist WHERE scope = 'global'")
         end
     end
+    -- Pre-scope installs got the column added as NULL with no backfill; such
+    -- rows would fail the NOT NULL migration below and authorize nobody at
+    -- runtime. They carry the same legacy whole-server semantics as 'global'.
+    local nullRows = MySQL.scalar.await('SELECT COUNT(*) FROM nex_whitelist WHERE scope IS NULL') or 0
+    if nullRows > 0 then
+        NEX.Print(('Dropping %d legacy whitelist rows with no scope during migration'):format(nullRows))
+        MySQL.query.await('DELETE FROM nex_whitelist WHERE scope IS NULL')
+    end
     if colType ~= '' and (colType:find('global') or not colType:find('discord')) then
         MySQL.query.await("ALTER TABLE `nex_whitelist` MODIFY COLUMN `scope` ENUM('job','identifier','discord') NOT NULL")
     end
@@ -112,17 +120,17 @@ end
 -- Numeric input → resolves to identifier of that online player.
 -- Anything else is treated as a raw identifier (citizenid / license).
 function NEX.ResolveIdentifier(input)
-    if type(input) ~= 'string' or input == '' then return nil, 'Missing player reference' end
+    if type(input) ~= 'string' or input == '' then return nil, locale('db.missing_player_ref') end
 
     local asNumber = tonumber(input)
     if asNumber then
         local target = math.floor(asNumber)
         if not GetPlayerName(target) then
-            return nil, ('Player %d is not online'):format(target)
+            return nil, locale('db.player_not_online', target)
         end
         local id = NEX.GetPlayerIdentifier(target)
         if not id then
-            return nil, 'Could not resolve identifier for that player'
+            return nil, locale('db.identifier_unresolved')
         end
         return id, nil
     end
@@ -130,29 +138,37 @@ function NEX.ResolveIdentifier(input)
     return input, nil
 end
 
+local function trim(s)
+    return type(s) == 'string' and s:gsub('^%s+', ''):gsub('%s+$', '') or s
+end
+
 function NEX.AddWhitelist(entryType, name, scope, scopeRef, addedBy)
-    if entryType ~= 'item' and entryType ~= 'weapon' then return false, 'Invalid type' end
-    if not name or name == '' then return false, 'Missing name' end
+    if entryType ~= 'item' and entryType ~= 'weapon' then return false, locale('db.invalid_type') end
+    name = trim(name)
+    if not name or name == '' then return false, locale('db.missing_name') end
 
     local normalized = entryType == 'weapon' and name:upper() or name
     local resolvedValue
 
     local discordRoleName
 
+    scopeRef = trim(scopeRef)
     if scope == 'job' then
-        if type(scopeRef) ~= 'string' or scopeRef == '' then return false, 'Missing job name' end
-        resolvedValue = scopeRef
+        if type(scopeRef) ~= 'string' or scopeRef == '' then return false, locale('db.missing_job') end
+        -- Framework job/gang names are lowercase identifiers; normalize so
+        -- 'Police' and 'police' can't become two half-matching entries.
+        resolvedValue = scopeRef:lower()
     elseif scope == 'identifier' then
         local id, err = NEX.ResolveIdentifier(scopeRef)
-        if not id then return false, err or 'Could not resolve player' end
+        if not id then return false, err or locale('db.could_not_resolve_player') end
         resolvedValue = id
     elseif scope == 'discord' then
         local roleId, resolved = NEX.ResolveDiscordRole(scopeRef)
-        if not roleId then return false, resolved or 'Could not resolve Discord role' end
+        if not roleId then return false, resolved or locale('db.could_not_resolve_role') end
         resolvedValue = roleId
         discordRoleName = resolved
     else
-        return false, 'Invalid scope (must be job, identifier or discord)'
+        return false, locale('db.invalid_scope')
     end
 
     local existing = MySQL.scalar.await(
@@ -160,7 +176,7 @@ function NEX.AddWhitelist(entryType, name, scope, scopeRef, addedBy)
         { entryType, normalized, scope, resolvedValue }
     )
     if existing then
-        return false, normalized .. ' already whitelisted for that scope'
+        return false, locale('db.already_whitelisted', normalized)
     end
 
     MySQL.insert.await(
@@ -170,29 +186,31 @@ function NEX.AddWhitelist(entryType, name, scope, scopeRef, addedBy)
     NEX.RebuildCache()
 
     if scope == 'discord' then
-        return true, ('%s added (discord role: %s)'):format(normalized, discordRoleName or resolvedValue)
+        return true, locale('db.added_discord', normalized, discordRoleName or resolvedValue)
     end
-    local prefix = scope == 'job' and 'job' or 'player'
-    return true, ('%s added (%s: %s)'):format(normalized, prefix, resolvedValue)
+    if scope == 'job' then
+        return true, locale('db.added_job', normalized, resolvedValue)
+    end
+    return true, locale('db.added_player', normalized, resolvedValue)
 end
 
 function NEX.RemoveWhitelistById(id)
     id = tonumber(id)
-    if not id then return false, 'Invalid id' end
+    if not id then return false, locale('db.invalid_id') end
     local affected = MySQL.update.await('DELETE FROM nex_whitelist WHERE id = ?', { id })
-    if not affected or affected == 0 then return false, 'Entry not found' end
+    if not affected or affected == 0 then return false, locale('db.entry_not_found') end
     NEX.RebuildCache()
-    return true, 'Removed'
+    return true, locale('db.removed')
 end
 
 function NEX.RemoveWhitelistByName(entryType, name)
-    if entryType ~= 'item' and entryType ~= 'weapon' then return false, 'Invalid type' end
+    if entryType ~= 'item' and entryType ~= 'weapon' then return false, locale('db.invalid_type') end
     local normalized = entryType == 'weapon' and name:upper() or name
     local affected = MySQL.update.await(
         'DELETE FROM nex_whitelist WHERE `type` = ? AND `name` = ?',
         { entryType, normalized }
     )
-    if not affected or affected == 0 then return false, normalized .. ' was not whitelisted' end
+    if not affected or affected == 0 then return false, locale('db.not_whitelisted', normalized) end
     NEX.RebuildCache()
-    return true, normalized .. ' removed'
+    return true, locale('db.name_removed', normalized)
 end
