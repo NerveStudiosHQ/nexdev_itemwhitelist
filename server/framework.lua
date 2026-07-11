@@ -1,8 +1,9 @@
 --[[
     Framework detection + player accessors.
     - Reads Config.Framework + Config.FrameworkResources.
-    - Runs synchronously at script load; also re-detects via onResourceStart
-      if the framework resource starts after us.
+    - Runs synchronously at script load; re-detects / re-binds via
+      onResourceStart if the framework resource starts (or restarts) after us,
+      and the accessors lazily acquire the core object as a last resort.
 ]]
 
 NEX.Framework = nil
@@ -54,10 +55,19 @@ end
 
 detect()
 
--- If a framework resource starts after us, re-detect (only useful when
--- Config.Framework is 'auto' and no framework was running at our start).
 AddEventHandler('onResourceStart', function(resource)
-    if NEX.Framework then return end
+    if NEX.Framework then
+        -- The bound framework resource (re)started: drop any stale core object
+        -- and re-bind. Covers forced-mode setups where the framework starts
+        -- after us, and qb-core / es_extended restarts mid-session.
+        if resource == NEX.FrameworkResource then
+            NEX.QBCore = nil
+            NEX.ESX = nil
+            bind(NEX.Framework)
+        end
+        return
+    end
+    -- Auto mode with no framework found at our start: detect once one appears.
     if resource == resourceFor('Qbox')
         or resource == resourceFor('QB')
         or resource == resourceFor('ESX') then
@@ -65,16 +75,30 @@ AddEventHandler('onResourceStart', function(resource)
     end
 end)
 
+local function qbCore()
+    if not NEX.QBCore and GetResourceState(NEX.FrameworkResource) == 'started' then
+        NEX.QBCore = exports[NEX.FrameworkResource]:GetCoreObject()
+    end
+    return NEX.QBCore
+end
+
+local function esxCore()
+    if not NEX.ESX and GetResourceState(NEX.FrameworkResource) == 'started' then
+        NEX.ESX = exports[NEX.FrameworkResource]:getSharedObject()
+    end
+    return NEX.ESX
+end
+
 function NEX.GetPlayerIdentifier(source)
     if not source or source == 0 then return nil end
     if NEX.Framework == 'Qbox' then
         local player = exports[NEX.FrameworkResource]:GetPlayer(source)
         return player and player.PlayerData.citizenid or nil
     elseif NEX.Framework == 'QB' then
-        local player = NEX.QBCore and NEX.QBCore.Functions.GetPlayer(source)
+        local player = qbCore() and NEX.QBCore.Functions.GetPlayer(source)
         return player and player.PlayerData.citizenid or nil
     elseif NEX.Framework == 'ESX' then
-        local xPlayer = NEX.ESX and NEX.ESX.GetPlayerFromId(source)
+        local xPlayer = esxCore() and NEX.ESX.GetPlayerFromId(source)
         return xPlayer and xPlayer.identifier or nil
     end
     return nil
@@ -86,11 +110,24 @@ function NEX.GetPlayerJob(source)
         local player = exports[NEX.FrameworkResource]:GetPlayer(source)
         return player and player.PlayerData.job and player.PlayerData.job.name or nil
     elseif NEX.Framework == 'QB' then
-        local player = NEX.QBCore and NEX.QBCore.Functions.GetPlayer(source)
+        local player = qbCore() and NEX.QBCore.Functions.GetPlayer(source)
         return player and player.PlayerData.job and player.PlayerData.job.name or nil
     elseif NEX.Framework == 'ESX' then
-        local xPlayer = NEX.ESX and NEX.ESX.GetPlayerFromId(source)
+        local xPlayer = esxCore() and NEX.ESX.GetPlayerFromId(source)
         return xPlayer and xPlayer.job and xPlayer.job.name or nil
+    end
+    return nil
+end
+
+-- QB/Qbox track gangs separately from jobs; ESX has no gang concept.
+function NEX.GetPlayerGang(source)
+    if not source or source == 0 then return nil end
+    if NEX.Framework == 'Qbox' then
+        local player = exports[NEX.FrameworkResource]:GetPlayer(source)
+        return player and player.PlayerData.gang and player.PlayerData.gang.name or nil
+    elseif NEX.Framework == 'QB' then
+        local player = qbCore() and NEX.QBCore.Functions.GetPlayer(source)
+        return player and player.PlayerData.gang and player.PlayerData.gang.name or nil
     end
     return nil
 end
