@@ -1,10 +1,11 @@
 import { motion } from 'framer-motion';
 import { FiInbox } from 'react-icons/fi';
 import { scaleIn } from '../utils/motion';
+import { t } from '../utils/i18n';
 
-// Shown when a tab has no entries (or a search returns nothing). The glyph
+// Shown when the list has no entries (or a search returns nothing). The glyph
 // floats and glow-pulses so the empty view still feels alive.
-export function EmptyState({ label, searching }) {
+export function EmptyState({ searching }) {
   return (
     <motion.div
       variants={scaleIn}
@@ -22,10 +23,10 @@ export function EmptyState({ label, searching }) {
         </div>
       </div>
       <div className="text-[14px] font-semibold text-nex-bright">
-        {searching ? 'No matches' : `No ${label} whitelisted yet`}
+        {searching ? t('ui.no_matches') : t('ui.empty_title')}
       </div>
       <div className="text-[12px] text-nex-muted mt-1">
-        {searching ? 'Try a different search term' : 'Use the field below to add one'}
+        {searching ? t('ui.no_matches_hint') : t('ui.empty_hint')}
       </div>
     </motion.div>
   );

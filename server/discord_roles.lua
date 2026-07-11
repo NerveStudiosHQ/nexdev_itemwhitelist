@@ -109,10 +109,10 @@ end
 -- Returns roleId, roleName on success; nil, error message on failure.
 function NEX.ResolveDiscordRole(roleRef)
     if not NEX.DiscordRolesEnabled() then
-        return nil, 'Discord role scope is disabled - set botToken and guildId in config_server.lua (Config.DiscordRoles)'
+        return nil, locale('discord.disabled')
     end
     if type(roleRef) ~= 'string' or roleRef == '' then
-        return nil, 'Missing Discord role ID or name'
+        return nil, locale('discord.missing_role')
     end
 
     local fresh = (os.time() - guildRoles.fetchedAt) <= GUILD_ROLES_TTL
@@ -123,7 +123,7 @@ function NEX.ResolveDiscordRole(roleRef)
     if roleRef:match('^%d+$') then
         local name = guildRoles.byId[roleRef]
         if name then return roleRef, name end
-        if fresh then return nil, ('No role with ID %s in your Discord server'):format(roleRef) end
+        if fresh then return nil, locale('discord.no_role_id', roleRef) end
         -- API unreachable: accept the raw snowflake rather than blocking the admin.
         return roleRef, nil
     end
@@ -131,9 +131,9 @@ function NEX.ResolveDiscordRole(roleRef)
     local roleId = guildRoles.byName[roleRef:lower()]
     if roleId then return roleId, guildRoles.byId[roleId] end
     if fresh then
-        return nil, ('No role named "%s" in your Discord server (names must match exactly)'):format(roleRef)
+        return nil, locale('discord.no_role_name', roleRef)
     end
-    return nil, 'Could not reach the Discord API to resolve that role name - try the role ID instead'
+    return nil, locale('discord.api_unreachable')
 end
 
 -- ── Per-player member roles ──────────────────────────────────

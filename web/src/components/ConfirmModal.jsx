@@ -2,12 +2,13 @@ import { useEffect } from 'react';
 import { FiAlertTriangle, FiX } from 'react-icons/fi';
 import { motion } from 'framer-motion';
 import { spring } from '../utils/motion';
+import { t } from '../utils/i18n';
 
 // Drop-in confirm dialog (CEF can't render the native confirm()). Mounted under
 // an <AnimatePresence> so it fades + springs in and out.
 export function ConfirmModal({
   title, message,
-  confirmLabel = 'Confirm', cancelLabel = 'Cancel',
+  confirmLabel, cancelLabel,
   danger, onConfirm, onCancel
 }) {
   useEffect(() => {
@@ -80,13 +81,13 @@ export function ConfirmModal({
         </div>
 
         <div className="px-5 pb-5 flex gap-2">
-          <button onClick={onCancel} className="nex-btn flex-1">{cancelLabel}</button>
+          <button onClick={onCancel} className="nex-btn flex-1">{cancelLabel || t('ui.cancel')}</button>
           <button
             onClick={onConfirm}
             className={(danger ? 'nex-btn-danger' : 'nex-btn-primary') + ' flex-1'}
             autoFocus
           >
-            {confirmLabel}
+            {confirmLabel || t('ui.confirm')}
           </button>
         </div>
       </motion.div>

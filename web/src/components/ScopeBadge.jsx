@@ -1,10 +1,11 @@
 import { FiBriefcase, FiUser } from 'react-icons/fi';
 import { FaDiscord } from 'react-icons/fa';
+import { t } from '../utils/i18n';
 
 const MAP = {
-  job: { Icon: FiBriefcase, fallback: 'job' },
-  identifier: { Icon: FiUser, fallback: 'player' },
-  discord: { Icon: FaDiscord, fallback: 'discord role' }
+  job: { Icon: FiBriefcase, fallbackKey: 'ui.noun_job' },
+  identifier: { Icon: FiUser, fallbackKey: 'ui.noun_player' },
+  discord: { Icon: FaDiscord, fallbackKey: 'ui.noun_discord' }
 };
 
 // Small pill showing who an entry is scoped to (a job, a specific player
@@ -13,8 +14,8 @@ const MAP = {
 export function ScopeBadge({ entry }) {
   const config = MAP[entry.scope];
   if (!config) return null;
-  const { Icon, fallback } = config;
-  const label = entry.scopeDisplay || entry.scopeValue || fallback;
+  const { Icon, fallbackKey } = config;
+  const label = entry.scopeDisplay || entry.scopeValue || t(fallbackKey);
   const mono = entry.scope === 'identifier' || (entry.scope === 'discord' && /^\d+$/.test(label));
 
   return (

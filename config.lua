@@ -1,6 +1,15 @@
 Config = {}
 
 -- ============================================================
+--  Language
+-- ============================================================
+-- Language for all player/admin-facing text (menu UI, notifications, command
+-- feedback, Discord log embeds). Must match a file in locales/
+-- (en, de, es, fr, it, nl, pl, pt-br - add more by copying en.json).
+-- '' = follow ox_lib's global setting instead (`setr ox:locale de` in server.cfg).
+Config.Locale = 'en'
+
+-- ============================================================
 --  Framework
 -- ============================================================
 -- 'auto'  = detect from running resources (default)
@@ -63,50 +72,21 @@ Config.NotifyResources = {
     qb     = 'qb-core'
 }
 
--- Per-event notification text. The key matches the reason returned by the
--- server hook layer (see server/auth.lua → ShouldBlockMove + the use/buy hooks).
-Config.Notifications = {
-    cannotDrop = {
-        title = 'Whitelisted Item',
-        description = 'This item is whitelisted and cannot be dropped.',
-        type = 'error'
-    },
-    cannotVehicle = {
-        title = 'Whitelisted Item',
-        description = 'This item cannot be stored in a vehicle.',
-        type = 'error'
-    },
-    cannotStash = {
-        title = 'Whitelisted Item',
-        description = 'This item cannot be stored in a stash.',
-        type = 'error'
-    },
-    cannotContainer = {
-        title = 'Whitelisted Item',
-        description = 'This item cannot be stored in this container.',
-        type = 'error'
-    },
-    cannotTrade = {
-        title = 'Whitelisted Item',
-        description = 'You cannot trade this item to that player.',
-        type = 'error'
-    },
-    cannotUse = {
-        title = 'Not Authorized',
-        description = 'You are not authorized to use this item.',
-        type = 'error'
-    },
-    cannotBuy = {
-        title = 'Not Authorized',
-        description = 'You cannot purchase this item.',
-        type = 'error'
-    },
-    attemptNotify = {
-        title = 'Security Alert',
-        description = 'Someone tried to give you a whitelisted item.',
-        type = 'inform'
-    }
-}
+-- Notification text lives in `locales/<lang>.json` (keys `notify.<reason>.*`;
+-- language follows the `ox:locale` convar). To override a specific
+-- notification without touching the locale files, uncomment and edit:
+--
+-- Config.Notifications = {
+--     cannotDrop = {
+--         title = 'Whitelisted Item',
+--         description = 'This item is whitelisted and cannot be dropped.',
+--         type = 'error'
+--     }
+-- }
+--
+-- Reasons: cannotDrop, cannotVehicle, cannotStash, cannotContainer,
+-- cannotTrade, cannotTake, cannotUse, cannotBuy, cannotCraft, attemptNotify.
+Config.Notifications = nil
 
 -- ============================================================
 --  Update checker (optional)

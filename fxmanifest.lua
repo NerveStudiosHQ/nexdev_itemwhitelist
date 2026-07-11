@@ -9,10 +9,16 @@ version '1.0.4'
 
 ui_page 'web/build/index.html'
 
+-- Loads locales/<ox:locale>.json (merged over locales/en.json) on both sides;
+-- strings resolve via locale('key'). Set the language with `setr ox:locale de`.
+ox_lib 'locale'
+
+-- config.lua loads before shared/init.lua so the Config.Locale override can
+-- be applied there (in both contexts).
 shared_scripts {
     '@ox_lib/init.lua',
-    'shared/init.lua',
-    'config.lua'
+    'config.lua',
+    'shared/init.lua'
 }
 
 server_scripts {
@@ -40,6 +46,7 @@ client_scripts {
 }
 
 files {
+    'locales/*.json',
     'web/build/index.html',
     'web/build/assets/*.js',
     'web/build/assets/*.css',

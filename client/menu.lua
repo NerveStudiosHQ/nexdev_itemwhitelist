@@ -16,7 +16,9 @@ function NEX.OpenMenu()
     if NEX.MenuOpen then return end
     NEX.MenuOpen = true
     SetNuiFocus(true, true)
-    SendNUIMessage({ action = 'open' })
+    -- The UI has English built in; the active locale dict rides along so the
+    -- React side can overlay it (see web/src/utils/i18n.js).
+    SendNUIMessage({ action = 'open', data = { locales = lib.getLocales() } })
 end
 
 RegisterNetEvent('nex_itemwhitelist:open', function()
@@ -29,4 +31,4 @@ RegisterCommand(menuCommand, function()
     TriggerServerEvent('nex_itemwhitelist:requestOpen')
 end, false)
 
-RegisterKeyMapping(menuCommand, 'Open Whitelist Menu', 'keyboard', Config.MenuKeybind or '')
+RegisterKeyMapping(menuCommand, locale('menu.keybind_label'), 'keyboard', Config.MenuKeybind or '')

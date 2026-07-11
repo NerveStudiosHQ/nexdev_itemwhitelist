@@ -93,10 +93,20 @@ function NEX.SendNotify(title, message, notifyType, duration)
 end
 
 RegisterNetEvent('nex_itemwhitelist:notify', function(notifyType)
-    local notify = (Config.Notifications or {})[notifyType]
-    if notify then
-        NEX.SendNotify(notify.title, notify.description, notify.type, 5000)
+    -- Config.Notifications (optional) overrides the locale strings, so configs
+    -- customized before v1.0.5 keep working unchanged.
+    local override = (Config.Notifications or {})[notifyType]
+    if override then
+        NEX.SendNotify(override.title, override.description, override.type, 5000)
+        return
     end
+
+    local titleKey = ('notify.%s.title'):format(notifyType)
+    local title = locale(titleKey)
+    if title == titleKey then return end -- unknown reason / missing locale key
+
+    local severity = notifyType == 'attemptNotify' and 'inform' or 'error'
+    NEX.SendNotify(title, locale(('notify.%s.description'):format(notifyType)), severity, 5000)
 end)
 
 RegisterNetEvent('nex_itemwhitelist:commandNotify', function(title, message, notifyType)

@@ -7,6 +7,7 @@ import { useNuiEvent } from './utils/useNuiEvent';
 import { isEnvBrowser } from './utils/misc';
 import { applyAccent } from './utils/theme';
 import { spring } from './utils/motion';
+import { t, setLocales } from './utils/i18n';
 
 import { Row } from './components/Row';
 import { EmptyState } from './components/EmptyState';
@@ -59,6 +60,7 @@ export default function App() {
   // ── NUI lifecycle ─────────────────────────────────────────
   useNuiEvent('open', async (data) => {
     applyAccent(data?.accent);
+    setLocales(data?.locales);
     setSearch('');
     setDraft('');
     setScope('job');
@@ -95,11 +97,7 @@ export default function App() {
     if (!scopeValue.trim()) {
       showToast(
         'error',
-        scope === 'job'
-          ? 'Enter a job name'
-          : scope === 'discord'
-            ? 'Enter a Discord role ID or name'
-            : 'Enter a server ID or identifier'
+        t(scope === 'job' ? 'ui.err_job' : scope === 'discord' ? 'ui.err_discord' : 'ui.err_player')
       );
       return;
     }
@@ -112,9 +110,9 @@ export default function App() {
       setScopeValue('');
       inputRef.current?.focus();
       await refresh();
-      showToast('success', res.message || 'Added to whitelist');
+      showToast('success', res.message || t('ui.added'));
     } else {
-      showToast('error', res?.message || 'Failed to add');
+      showToast('error', res?.message || t('ui.add_failed'));
     }
   };
 
@@ -124,22 +122,25 @@ export default function App() {
     setBusy(false);
     if (res?.ok) {
       await refresh();
-      showToast('success', res.message || 'Removed from whitelist');
+      showToast('success', res.message || t('ui.removed'));
     } else {
-      showToast('error', res?.message || 'Failed to remove');
+      showToast('error', res?.message || t('ui.remove_failed'));
     }
   };
 
-  const askRemove = (entry) =>
+  const askRemove = (entry) => {
+    const noun = t(
+      { job: 'ui.noun_job', identifier: 'ui.noun_player', discord: 'ui.noun_discord' }[entry.scope]
+        || 'ui.noun_scope'
+    );
     setConfirm({
-      title: 'Remove from whitelist',
-      message: `Stop whitelisting "${entry.name}" for ${
-        { job: 'job', identifier: 'player', discord: 'Discord role' }[entry.scope] || 'scope'
-      } ${entry.scopeDisplay || entry.scopeValue}?`,
-      confirmLabel: 'Remove',
+      title: t('ui.confirm_remove_title'),
+      message: t('ui.confirm_remove_message', entry.name, noun, entry.scopeDisplay || entry.scopeValue),
+      confirmLabel: t('ui.remove'),
       danger: true,
       onConfirm: () => doRemove(entry)
     });
+  };
 
   // ── Derived ───────────────────────────────────────────────
   const entries = useMemo(() => {
@@ -182,11 +183,11 @@ export default function App() {
             <div className="flex items-center justify-between px-6 py-5 border-b border-nex-border">
               <div>
                 <h1 className="text-[16px] font-bold tracking-tight text-nex-bright leading-none">
-                  Item Whitelist
+                  {t('ui.title')}
                 </h1>
                 <p className="text-[11.5px] text-nex-muted mt-1.5 flex items-center gap-1.5">
                   <span className="inline-flex w-1.5 h-1.5 rounded-full bg-nex-success animate-glow-pulse" />
-                  ox_inventory · live
+                  {t('ui.subtitle')}
                 </p>
               </div>
               <motion.button
@@ -195,7 +196,7 @@ export default function App() {
                 transition={spring}
                 onClick={close}
                 className="nex-btn-ghost p-2"
-                title="Close (Esc)"
+                title={t('ui.close_hint')}
               >
                 <FiX className="w-5 h-5" />
               </motion.button>
@@ -212,7 +213,7 @@ export default function App() {
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search whitelist…"
+                  placeholder={t('ui.search_placeholder')}
                   className="nex-input pl-10"
                 />
               </div>
@@ -223,7 +224,7 @@ export default function App() {
               {loading ? (
                 <Spinner />
               ) : filtered.length === 0 ? (
-                <EmptyState label="entries" searching={!!search} />
+                <EmptyState searching={!!search} />
               ) : (
                 <div className="space-y-0.5 py-1">
                   <AnimatePresence initial={false}>

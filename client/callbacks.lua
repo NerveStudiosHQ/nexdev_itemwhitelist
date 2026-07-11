@@ -10,12 +10,12 @@ end)
 
 RegisterNUICallback('addEntry', function(data, cb)
     local result = lib.callback.await('nex_itemwhitelist:add', false, data)
-    cb(result or { ok = false, message = 'No response' })
+    cb(result or { ok = false, message = locale('ui.no_response') })
 end)
 
 RegisterNUICallback('removeEntry', function(data, cb)
     local result = lib.callback.await('nex_itemwhitelist:remove', false, data)
-    cb(result or { ok = false, message = 'No response' })
+    cb(result or { ok = false, message = locale('ui.no_response') })
 end)
 
 RegisterNUICallback('close', function(_, cb)
