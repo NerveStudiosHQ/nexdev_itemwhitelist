@@ -31,13 +31,29 @@ Config.DiscordRoles = {
 }
 
 -- ============================================================
---  Discord logging (optional)
+--  Logging (optional)
 -- ============================================================
+-- Master switch for all blocked-attempt logging (Discord webhook + ox_lib logger).
 Config.LogAttempts = true
 
+-- Discord webhook: the URL is a secret, so it lives in server.cfg as a convar
+-- rather than in any script file:
+--
+--   set nex_itemwhitelist:webhook "https://discord.com/api/webhooks/..."
+--
+-- Use `set`, NOT `setr` - setr would replicate the URL to every client.
+-- Leave the convar unset to disable webhook logging.
+--
+-- Embed cosmetics below. Title/footer default to the `log.embed_title` /
+-- `log.embed_footer` strings from locales/<lang>.json; set them to override.
 Config.Discord = {
-    webhook = '',
-    color   = 16711680,
-    title   = 'Whitelisted Items - Transfer Attempt Log',
-    footer  = 'NEX Whitelisted Items System'
+    color = 16711680,
+    -- title  = 'Whitelisted Items - Transfer Attempt Log',
+    -- footer = 'NEX Whitelisted Items System'
 }
+
+-- Also send every blocked attempt through ox_lib's logger (lib.logger), which
+-- forwards to the service configured via ox_lib convars in server.cfg
+-- (`set ox:logger datadog|fivemanage|loki` + that service's API key convars).
+-- Costs nothing when no service is configured - lib.logger is a no-op then.
+Config.OxLibLogger = true
