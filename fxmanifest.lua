@@ -5,7 +5,7 @@ lua54 'yes'
 name 'nex_itemwhitelist'
 author 'NEX.dev (donk & wreckz)'
 description 'Item whitelist for ox_inventory - per-player / per-job / Discord-role scopes, managed in-game'
-version '1.0.4'
+version '1.0.5'
 
 ui_page 'web/build/index.html'
 
