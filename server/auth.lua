@@ -1,19 +1,28 @@
 --[[
     Authorization layer.
-    - AuthLevel(source, itemName) returns 'unrestricted' | 'soulbound' | 'authorized' | 'unauthorized'
+    - AuthLevel(source, itemName) returns 'unrestricted' | 'authorized' | 'unauthorized'
     - HasMenuPermission gates the admin UI
     - ShouldBlockMove is the single decision used by all ox_inventory hooks
 ]]
+
+-- Job names are lowercase identifiers in every supported framework, but
+-- legacy DB rows (and hand-typed commands) may carry different casing.
+local function sameGroup(scopeValue, group)
+    return scopeValue ~= nil and group ~= nil and scopeValue:lower() == group:lower()
+end
 
 function NEX.AuthLevel(source, itemName)
     local entries = NEX.GetEntries(itemName)
     if #entries == 0 then return 'unrestricted' end
 
     local job = NEX.GetPlayerJob(source)
+    local gang = NEX.GetPlayerGang(source)
     local identifier = NEX.GetPlayerIdentifier(source)
 
     for _, e in ipairs(entries) do
-        if e.scope == 'job' and job and e.scopeValue == job then return 'authorized' end
+        -- QB/Qbox keep gangs separate from jobs; a 'job' entry matches either,
+        -- so gang-locked items behave the way server owners expect.
+        if e.scope == 'job' and (sameGroup(e.scopeValue, job) or sameGroup(e.scopeValue, gang)) then return 'authorized' end
         if e.scope == 'identifier' and identifier and e.scopeValue == identifier then return 'authorized' end
         if e.scope == 'discord' and NEX.HasDiscordRole(source, e.scopeValue) then return 'authorized' end
     end
@@ -26,17 +35,23 @@ function NEX.HasMenuPermission(source)
     return IsPlayerAceAllowed(source, group) or IsPlayerAceAllowed(source, 'command')
 end
 
--- Returns true (block) + a Config.Notifications key + a label for Discord logs,
--- or false otherwise.
-function NEX.ShouldBlockMove(itemName, fromPlayerId, toInv, toPlayerId)
+local CLASS_BLOCK = {
+    drop      = { 'cannotDrop',      'log.drop_blocked'      },
+    vehicle   = { 'cannotVehicle',   'log.vehicle_blocked'   },
+    stash     = { 'cannotStash',     'log.stash_blocked'     },
+    container = { 'cannotContainer', 'log.container_blocked' }
+}
+
+-- Returns true (block) + a notification reason key + a localized label for
+-- Discord logs, or false otherwise.
+function NEX.ShouldBlockMove(itemName, fromPlayerId, toInv, toPlayerId, toType)
     if not itemName or not NEX.IsWhitelisted(itemName) then return false end
 
     -- Whitelisted items can only live in player inventories.
-    if not NEX.IsPlayerInventory(toInv) then
-        if NEX.IsDropInventory(toInv) then     return true, 'cannotDrop',      'Drop Blocked'            end
-        if NEX.IsVehicleInventory(toInv) then  return true, 'cannotVehicle',   'Vehicle Storage Blocked' end
-        if NEX.IsStashInventory(toInv) then    return true, 'cannotStash',     'Stash Storage Blocked'   end
-        return true, 'cannotContainer', 'Container Storage Blocked'
+    local class = NEX.ClassifyInventory(toInv, toType)
+    if class ~= 'player' then
+        local blocked = CLASS_BLOCK[class] or CLASS_BLOCK.container
+        return true, blocked[1], locale(blocked[2])
     end
 
     -- Same-player move (slot reorganization, hot-bar, etc.) is fine.
@@ -44,10 +59,15 @@ function NEX.ShouldBlockMove(itemName, fromPlayerId, toInv, toPlayerId)
         return false
     end
 
-    -- Player-to-player: receiver must be authorized for the item.
+    -- Item entering a player inventory - from another player (trade) or from
+    -- a stash/trunk/drop that held it before the entry was added (pickup).
+    -- Either way the receiver must be authorized for the item.
     local toLevel = toPlayerId and NEX.AuthLevel(toPlayerId, itemName) or 'unrestricted'
     if toLevel ~= 'authorized' then
-        return true, 'cannotTrade', 'Player Trade Blocked (Unauthorized Receiver)'
+        if fromPlayerId then
+            return true, 'cannotTrade', locale('log.trade_blocked')
+        end
+        return true, 'cannotTake', locale('log.pickup_blocked')
     end
 
     return false

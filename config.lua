@@ -89,6 +89,18 @@ Config.NotifyResources = {
 Config.Notifications = nil
 
 -- ============================================================
+--  Enforcement
+-- ============================================================
+-- ox_inventory's createItem hook cannot block item creation, so when ANOTHER
+-- resource (job loadout, admin menu, quest reward...) puts a whitelisted item
+-- directly into the inventory of a player who is NOT authorized for it, the
+-- item is confiscated immediately afterwards and the attempt is logged.
+-- ox_inventory's own flows (shop buys, gives, crafting, drag & drop) are
+-- blocked up front by their own hooks regardless of this setting.
+-- Set to false to let script-created items through unchecked.
+Config.EnforceCreations = true
+
+-- ============================================================
 --  Update checker (optional)
 -- ============================================================
 -- JSON endpoint returning a tag_name / version / latest field. Empty = disabled.
