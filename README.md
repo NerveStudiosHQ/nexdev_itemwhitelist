@@ -31,7 +31,7 @@ Drag-and-drop item whitelist for **ox_inventory**. Lock items down by **player**
    ```
    ensure nexdev_itemwhitelist
    ```
-4. (Optional) Edit `shared/config.lua` (notifications, admin group, menu command, update checker) and `shared/sv_config.lua` (Discord role scope + logging — loaded server-side only, never sent to clients). Secrets (bot token, webhook URL) are `server.cfg` convars, not config values.
+4. (Optional) Edit `shared/config.lua` (menu accent color via `Config.Accent`, notifications, admin group, menu command, update checker) and `shared/sv_config.lua` (Discord role scope + logging — loaded server-side only, never sent to clients). Secrets (bot token, webhook URL) are `server.cfg` convars, not config values.
 5. Restart your server.
 
 ## Permission

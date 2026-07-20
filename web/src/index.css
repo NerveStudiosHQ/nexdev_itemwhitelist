@@ -11,7 +11,7 @@
      #1a1b1e panel · #141517 dark.8 (header/footer) · #25262b dark.6
      (surfaces/inputs) · #2c2e33 dark.5 (dividers/hover) · #373a40 dark.4
      (borders) · #c1c2c5 text · #909296 dimmed · accent (white by default)
-   The accent stays recolorable from Config.UI.AccentColor via CSS vars.
+   The accent stays recolorable from Config.Accent via CSS vars.
    --ox-accent-fg is the readable on-accent text color (black for light
    accents, white for dark) — computed at runtime from luminance.
    All surfaces are fully opaque — the game world never bleeds through.

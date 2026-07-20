@@ -17,8 +17,15 @@ function NEX.OpenMenu()
     NEX.MenuOpen = true
     SetNuiFocus(true, true)
     -- The UI has English built in; the active locale dict rides along so the
-    -- React side can overlay it (see web/src/utils/i18n.js).
-    SendNUIMessage({ action = 'open', data = { locales = lib.getLocales() } })
+    -- React side can overlay it (see web/src/utils/i18n.js). The accent color
+    -- re-themes the whole UI from Config.Accent (white by default).
+    SendNUIMessage({
+        action = 'open',
+        data = {
+            locales = lib.getLocales(),
+            accent  = Config.Accent
+        }
+    })
 end
 
 RegisterNetEvent('nexdev_itemwhitelist:open', function()

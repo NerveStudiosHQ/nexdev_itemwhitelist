@@ -1,6 +1,14 @@
 Config = {}
 
 -- ============================================================
+--  Theme
+-- ============================================================
+-- Accent color for the admin menu. The whole UI re-themes from this one
+-- value (buttons, highlights, focus rings — everything that renders white
+-- by default). Hex ('#e11d48', '#fff') or an "r g b" triplet ('225 29 72').
+Config.Accent = '#ffffff'
+
+-- ============================================================
 --  Language
 -- ============================================================
 -- Language for all player/admin-facing text (menu UI, notifications, command
