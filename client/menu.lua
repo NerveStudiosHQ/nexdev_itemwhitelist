@@ -21,14 +21,14 @@ function NEX.OpenMenu()
     SendNUIMessage({ action = 'open', data = { locales = lib.getLocales() } })
 end
 
-RegisterNetEvent('nex_itemwhitelist:open', function()
+RegisterNetEvent('nexdev_itemwhitelist:open', function()
     NEX.OpenMenu()
 end)
 
 local menuCommand = (Config.Commands and Config.Commands.openMenu) or 'whitelistmenu'
 
 RegisterCommand(menuCommand, function()
-    TriggerServerEvent('nex_itemwhitelist:requestOpen')
+    TriggerServerEvent('nexdev_itemwhitelist:requestOpen')
 end, false)
 
 RegisterKeyMapping(menuCommand, locale('menu.keybind_label'), 'keyboard', Config.MenuKeybind or '')

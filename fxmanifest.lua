@@ -2,10 +2,10 @@ fx_version 'cerulean'
 game 'gta5'
 lua54 'yes'
 
-name 'nex_itemwhitelist'
-author 'NEX.dev (donk & wreckz)'
+name 'nexdev_itemwhitelist'
+author 'NEX.dev (donk)'
 description 'Item whitelist for ox_inventory - per-player / per-job / Discord-role scopes, managed in-game'
-version '1.0.5'
+version '1.0.0'
 
 ui_page 'web/build/index.html'
 
@@ -13,19 +13,20 @@ ui_page 'web/build/index.html'
 -- strings resolve via locale('key'). Set the language with `setr ox:locale de`.
 ox_lib 'locale'
 
--- config.lua loads before shared/init.lua so the Config.Locale override can
--- be applied there (in both contexts).
+-- shared/config.lua loads before shared/init.lua so the Config.Locale
+-- override can be applied there (in both contexts).
 shared_scripts {
     '@ox_lib/init.lua',
-    'config.lua',
+    'shared/config.lua',
     'shared/init.lua'
 }
 
 server_scripts {
     '@oxmysql/lib/MySQL.lua',
-    'config_server.lua',
+    'shared/sv_config.lua',
     'server/framework.lua',
     'server/inventory.lua',
+    'server/catalog.lua',
     'server/database.lua',
     'server/notify.lua',
     'server/discord.lua',
@@ -60,7 +61,7 @@ dependencies {
 }
 
 escrow_ignore {
-    'config.lua',
-    'config_server.lua',
+    'shared/config.lua',
+    'shared/sv_config.lua',
     'client/notify.lua',
 }

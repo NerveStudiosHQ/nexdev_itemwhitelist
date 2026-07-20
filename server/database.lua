@@ -9,7 +9,7 @@ NEX.DbReady = false
 
 function NEX.EnsureTable()
     MySQL.query.await([[
-        CREATE TABLE IF NOT EXISTS `nex_whitelist` (
+        CREATE TABLE IF NOT EXISTS `nexdev_whitelist` (
             `id`           INT(11)     NOT NULL AUTO_INCREMENT,
             `type`         ENUM('item','weapon') NOT NULL,
             `name`         VARCHAR(64) NOT NULL,
@@ -25,48 +25,48 @@ function NEX.EnsureTable()
     -- Migrate older installs (pre-scope columns).
     local cols = MySQL.query.await([[
         SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
-        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'nex_whitelist'
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'nexdev_whitelist'
     ]]) or {}
     local have = {}
     for _, c in ipairs(cols) do have[c.COLUMN_NAME] = true end
 
     if not have.scope then
-        MySQL.query.await("ALTER TABLE `nex_whitelist` ADD COLUMN `scope` ENUM('job','identifier') NULL")
+        MySQL.query.await("ALTER TABLE `nexdev_whitelist` ADD COLUMN `scope` ENUM('job','identifier') NULL")
     end
     if not have.scope_value then
-        MySQL.query.await("ALTER TABLE `nex_whitelist` ADD COLUMN `scope_value` VARCHAR(128) DEFAULT NULL")
+        MySQL.query.await("ALTER TABLE `nexdev_whitelist` ADD COLUMN `scope_value` VARCHAR(128) DEFAULT NULL")
     end
 
     -- Migrate legacy 'global' rows (drop them) and bring the ENUM up to date
     -- ('discord' scope added in v1.0.4).
     local colInfo = MySQL.single.await([[
         SELECT COLUMN_TYPE FROM INFORMATION_SCHEMA.COLUMNS
-        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'nex_whitelist' AND COLUMN_NAME = 'scope'
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'nexdev_whitelist' AND COLUMN_NAME = 'scope'
     ]])
     local colType = colInfo and colInfo.COLUMN_TYPE or ''
     if colType:find('global') then
-        local victims = MySQL.scalar.await("SELECT COUNT(*) FROM nex_whitelist WHERE scope = 'global'") or 0
+        local victims = MySQL.scalar.await("SELECT COUNT(*) FROM nexdev_whitelist WHERE scope = 'global'") or 0
         if victims > 0 then
             NEX.Print(('Dropping %d legacy "global" whitelist rows during migration'):format(victims))
-            MySQL.query.await("DELETE FROM nex_whitelist WHERE scope = 'global'")
+            MySQL.query.await("DELETE FROM nexdev_whitelist WHERE scope = 'global'")
         end
     end
     -- Pre-scope installs got the column added as NULL with no backfill; such
     -- rows would fail the NOT NULL migration below and authorize nobody at
     -- runtime. They carry the same legacy whole-server semantics as 'global'.
-    local nullRows = MySQL.scalar.await('SELECT COUNT(*) FROM nex_whitelist WHERE scope IS NULL') or 0
+    local nullRows = MySQL.scalar.await('SELECT COUNT(*) FROM nexdev_whitelist WHERE scope IS NULL') or 0
     if nullRows > 0 then
         NEX.Print(('Dropping %d legacy whitelist rows with no scope during migration'):format(nullRows))
-        MySQL.query.await('DELETE FROM nex_whitelist WHERE scope IS NULL')
+        MySQL.query.await('DELETE FROM nexdev_whitelist WHERE scope IS NULL')
     end
     if colType ~= '' and (colType:find('global') or not colType:find('discord')) then
-        MySQL.query.await("ALTER TABLE `nex_whitelist` MODIFY COLUMN `scope` ENUM('job','identifier','discord') NOT NULL")
+        MySQL.query.await("ALTER TABLE `nexdev_whitelist` MODIFY COLUMN `scope` ENUM('job','identifier','discord') NOT NULL")
     end
 end
 
 function NEX.RebuildCache()
     NEX.WhitelistCache = {}
-    local rows = MySQL.query.await('SELECT id, `type`, `name`, `scope`, `scope_value` FROM nex_whitelist') or {}
+    local rows = MySQL.query.await('SELECT id, `type`, `name`, `scope`, `scope_value` FROM nexdev_whitelist') or {}
     for _, row in ipairs(rows) do
         local key = row.name:lower()
         NEX.WhitelistCache[key] = NEX.WhitelistCache[key] or {}
@@ -93,13 +93,17 @@ function NEX.ListWhitelist()
     local items, weapons = {}, {}
     local rows = MySQL.query.await([[
         SELECT id, `type`, `name`, `scope`, `scope_value`, `added_by`, UNIX_TIMESTAMP(`added_at`) AS added_at
-        FROM nex_whitelist
+        FROM nexdev_whitelist
         ORDER BY `type`, `name`, `scope`
     ]]) or {}
     for _, row in ipairs(rows) do
+        local catalogEntry = NEX.FindCatalogItem(row.name)
         local entry = {
             id = row.id,
             name = row.name,
+            -- Display label from ox_inventory's registry (nil when the item
+            -- no longer exists there — the UI then shows the spawncode only).
+            label = catalogEntry and catalogEntry.label or nil,
             scope = row.scope or 'global',
             scopeValue = row.scope_value,
             -- Discord entries store the role ID; show the human-readable role
@@ -145,9 +149,18 @@ end
 function NEX.AddWhitelist(entryType, name, scope, scopeRef, addedBy)
     if entryType ~= 'item' and entryType ~= 'weapon' then return false, locale('db.invalid_type') end
     name = trim(name)
-    if not name or name == '' then return false, locale('db.missing_name') end
+    if type(name) ~= 'string' or name == '' then return false, locale('db.missing_name') end
 
-    local normalized = entryType == 'weapon' and name:upper() or name
+    -- The item must exist in ox_inventory's registry. The catalog entry is
+    -- authoritative for both the stored name (canonical casing) and the type,
+    -- so a spoofed/typo'd payload can never create a phantom entry or store a
+    -- weapon as an item.
+    local catalogEntry = NEX.FindCatalogItem(name)
+    if not catalogEntry then
+        return false, locale('db.unknown_item', name)
+    end
+    local normalized = catalogEntry.name
+    entryType = catalogEntry.type
     local resolvedValue
 
     local discordRoleName
@@ -171,8 +184,14 @@ function NEX.AddWhitelist(entryType, name, scope, scopeRef, addedBy)
         return false, locale('db.invalid_scope')
     end
 
+    -- Column is VARCHAR(128); reject instead of letting MySQL truncate into a
+    -- value that would never match a real job/identifier/role at runtime.
+    if type(resolvedValue) ~= 'string' or #resolvedValue > 128 then
+        return false, locale('db.value_too_long')
+    end
+
     local existing = MySQL.scalar.await(
-        'SELECT id FROM nex_whitelist WHERE `type` = ? AND `name` = ? AND `scope` = ? AND `scope_value` = ? LIMIT 1',
+        'SELECT id FROM nexdev_whitelist WHERE `type` = ? AND `name` = ? AND `scope` = ? AND `scope_value` = ? LIMIT 1',
         { entryType, normalized, scope, resolvedValue }
     )
     if existing then
@@ -180,7 +199,7 @@ function NEX.AddWhitelist(entryType, name, scope, scopeRef, addedBy)
     end
 
     MySQL.insert.await(
-        'INSERT INTO nex_whitelist (`type`, `name`, `scope`, `scope_value`, `added_by`) VALUES (?, ?, ?, ?, ?)',
+        'INSERT INTO nexdev_whitelist (`type`, `name`, `scope`, `scope_value`, `added_by`) VALUES (?, ?, ?, ?, ?)',
         { entryType, normalized, scope, resolvedValue, addedBy or 'console' }
     )
     NEX.RebuildCache()
@@ -197,7 +216,7 @@ end
 function NEX.RemoveWhitelistById(id)
     id = tonumber(id)
     if not id then return false, locale('db.invalid_id') end
-    local affected = MySQL.update.await('DELETE FROM nex_whitelist WHERE id = ?', { id })
+    local affected = MySQL.update.await('DELETE FROM nexdev_whitelist WHERE id = ?', { id })
     if not affected or affected == 0 then return false, locale('db.entry_not_found') end
     NEX.RebuildCache()
     return true, locale('db.removed')
@@ -207,7 +226,7 @@ function NEX.RemoveWhitelistByName(entryType, name)
     if entryType ~= 'item' and entryType ~= 'weapon' then return false, locale('db.invalid_type') end
     local normalized = entryType == 'weapon' and name:upper() or name
     local affected = MySQL.update.await(
-        'DELETE FROM nex_whitelist WHERE `type` = ? AND `name` = ?',
+        'DELETE FROM nexdev_whitelist WHERE `type` = ? AND `name` = ?',
         { entryType, normalized }
     )
     if not affected or affected == 0 then return false, locale('db.not_whitelisted', normalized) end

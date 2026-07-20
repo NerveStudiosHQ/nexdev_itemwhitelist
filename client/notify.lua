@@ -1,7 +1,7 @@
 --[[
     Client notification bridge.
-    Receives `nex_itemwhitelist:notify` (keyed lookup in Config.Notifications) and
-    `nex_itemwhitelist:commandNotify` (raw title/message/type), then dispatches to
+    Receives `nexdev_itemwhitelist:notify` (keyed lookup in Config.Notifications) and
+    `nexdev_itemwhitelist:commandNotify` (raw title/message/type), then dispatches to
     whichever notify backend Config.NotifySystem points at.
 ]]
 
@@ -92,7 +92,7 @@ function NEX.SendNotify(title, message, notifyType, duration)
     end
 end
 
-RegisterNetEvent('nex_itemwhitelist:notify', function(notifyType)
+RegisterNetEvent('nexdev_itemwhitelist:notify', function(notifyType)
     -- Config.Notifications (optional) overrides the locale strings, so configs
     -- customized before v1.0.5 keep working unchanged.
     local override = (Config.Notifications or {})[notifyType]
@@ -109,6 +109,6 @@ RegisterNetEvent('nex_itemwhitelist:notify', function(notifyType)
     NEX.SendNotify(title, locale(('notify.%s.description'):format(notifyType)), severity, 5000)
 end)
 
-RegisterNetEvent('nex_itemwhitelist:commandNotify', function(title, message, notifyType)
+RegisterNetEvent('nexdev_itemwhitelist:commandNotify', function(title, message, notifyType)
     NEX.SendNotify(title, message, notifyType, 8000)
 end)

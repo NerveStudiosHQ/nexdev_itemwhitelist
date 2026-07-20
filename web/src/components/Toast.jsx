@@ -20,18 +20,13 @@ export function Toast({ tone, message, onDone }) {
       animate={{ opacity: 1, x: 0, scale: 1 }}
       exit={{ opacity: 0, x: 40, scale: 0.95, transition: { duration: 0.16, ease: 'easeIn' } }}
       transition={spring}
-      className="fixed top-6 right-6 z-[90] flex items-center gap-3 pl-3.5 pr-4 py-3 rounded-nex bg-gradient-panel shadow-modal text-[13px] text-nex-text overflow-hidden"
-      style={{
-        boxShadow: success
-          ? '0 20px 40px -12px rgba(0,0,0,0.8), 0 0 0 1px rgba(74,222,128,0.30), 0 0 28px -8px rgba(74,222,128,0.35), inset 0 1px 0 rgba(255,255,255,0.05)'
-          : '0 20px 40px -12px rgba(0,0,0,0.8), 0 0 0 1px rgba(248,113,113,0.30), 0 0 28px -8px rgba(248,113,113,0.35), inset 0 1px 0 rgba(255,255,255,0.05)'
-      }}
+      className="fixed top-6 right-6 z-[90] flex items-center gap-3 pl-4 pr-4 py-3 rounded-ox bg-[#1a1b1e] border border-[#2c2e33] shadow-panel text-[14px] text-zinc-200 overflow-hidden"
     >
       <span
-        className={`absolute left-0 top-0 bottom-0 w-[3px] ${success ? 'bg-nex-success' : 'bg-nex-danger'}`}
+        className={`absolute left-0 top-0 bottom-0 w-[3px] ${success ? 'bg-[#4ade80]' : 'bg-[#f87171]'}`}
       />
       <Icon
-        className={`w-[18px] h-[18px] shrink-0 ${success ? 'text-nex-success' : 'text-nex-danger'}`}
+        className={`w-[18px] h-[18px] shrink-0 ${success ? 'text-[#4ade80]' : 'text-[#f87171]'}`}
         strokeWidth={2.25}
       />
       <span className="leading-tight">{message}</span>

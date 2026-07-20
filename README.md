@@ -12,6 +12,8 @@ Drag-and-drop item whitelist for **ox_inventory**. Lock items down by **player**
 - Blocks drops, trades, vehicle/stash/container storage, pickups from storage, shop purchases, crafting, and item use for unauthorized players.
 - Items created by *other* resources (job loadouts, admin menus, quest scripts) for unauthorized players are confiscated on the spot (`Config.EnforceCreations`, on by default) — ox_inventory's `createItem` hook can't block creation, so this is enforced right after the item lands.
 - Clean React/Tailwind admin menu — add, remove, search.
+- **Item Catalog browser** — the menu ships a searchable database of every item and weapon registered in ox_inventory (name, label, live "already whitelisted" badges). Entries are picked from the catalog, not free-typed, so typos can't create dead entries.
+- **Server-validated additions** — every add (menu, chat command, console) is checked against ox_inventory's item registry on the server; names that don't exist are rejected, and the stored name/type always comes from the registry itself.
 - Optional Discord webhook logging for every blocked attempt.
 - QBox · QBCore · ESX. Notification systems: ox_lib, ESX, QBCore, okok, wasabi, mythic, native.
 
@@ -23,18 +25,18 @@ Drag-and-drop item whitelist for **ox_inventory**. Lock items down by **player**
 
 ## Installation
 
-1. Drop the `nex_itemwhitelist` folder into your `resources/` directory.
+1. Drop the `nexdev_itemwhitelist` folder into your `resources/` directory.
 2. Import `install.sql` into your database (or just start the resource — the table auto-creates / auto-migrates on first launch).
 3. Add to your `server.cfg`, **after** ox_inventory / ox_lib / oxmysql:
    ```
-   ensure nex_itemwhitelist
+   ensure nexdev_itemwhitelist
    ```
-4. (Optional) Edit `config.lua` (notifications, admin group, menu command, update checker) and `config_server.lua` (Discord bot + webhook logging — server-only, never sent to clients).
+4. (Optional) Edit `shared/config.lua` (notifications, admin group, menu command, update checker) and `shared/sv_config.lua` (Discord role scope + logging — loaded server-side only, never sent to clients). Secrets (bot token, webhook URL) are `server.cfg` convars, not config values.
 5. Restart your server.
 
 ## Permission
 
-Grant yourself the admin group from `config.lua` (default `group.admin`):
+Grant yourself the admin group from `shared/config.lua` (default `group.admin`):
 ```
 add_ace identifier.steam:XXXXXXXXX group.admin
 ```
@@ -47,8 +49,8 @@ add_ace identifier.steam:XXXXXXXXX group.admin
 
 | Tab | What it does |
 | --- | --- |
-| **Items** | Manage whitelisted item names (e.g. `radio`). |
-| **Weapons** | Manage whitelisted weapon names (e.g. `WEAPON_PISTOL`). Auto-uppercased. |
+| **Whitelist** | Every current entry (items and weapons together) — search it, see who each entry is scoped to, remove entries. |
+| **Item Catalog** | A searchable database of everything registered in ox_inventory. Pick an item (green badges mark items that already have entries), choose a scope below, and add. Weapons are stored auto-uppercased. |
 
 For each entry pick a **scope**:
 
@@ -64,12 +66,12 @@ You can also bind `/whitelistmenu` to a key from **FiveM Settings → Key Bindin
 
 | Command | Description |
 | --- | --- |
-| `/addwhitelist <item\|weapon> <name> <scope> <value>` | Add an entry. `scope` is `job`, `identifier` or `discord`. `value` is the job name, the player server ID / identifier, or the Discord role ID (use the role **ID** in chat — role names with spaces don't survive command parsing; the UI accepts names). |
+| `/addwhitelist <item\|weapon> <name> <scope> <value>` | Add an entry. `scope` is `job`, `identifier` or `discord`. `value` is the job name, the player server ID / identifier, or the Discord role ID (use the role **ID** in chat — role names with spaces don't survive command parsing; the UI accepts names). The name must exist in ox_inventory — unknown names are rejected, and the stored name/type comes from the registry. |
 | `/removewhitelist <item\|weapon> <name>` | Remove **all** entries for that item/weapon. (Use the UI to remove one specific scope.) |
 | `/listwhitelist` | List everything with its scope. |
 | `/whitelistmenu` | Open the admin UI. |
 
-All commands are restricted to the admin group from `config.lua`.
+All commands are restricted to the admin group from `shared/config.lua`.
 
 ## Discord role whitelisting
 
@@ -78,14 +80,18 @@ Whitelist items to a **Discord role** — anyone holding the role in your Discor
 1. Go to the [Discord Developer Portal](https://discord.com/developers/applications) → **New Application** → **Bot** → **Reset Token** → copy the token.
 2. Invite the bot to your Discord server: **OAuth2 → URL Generator** → tick the `bot` scope → open the generated URL. The bot needs **no permissions and no privileged intents** — it only reads member roles.
 3. In Discord, enable **Developer Mode** (Settings → Advanced), right-click your server icon → **Copy Server ID**.
-4. Open `config_server.lua` (server-only — secrets in this file are never sent to clients):
+4. Put the bot token in `server.cfg` as a convar — use `set`, **not** `setr` (`setr` would replicate the token to every client):
+   ```
+   set nexdev_itemwhitelist:botToken "YOUR_BOT_TOKEN"
+   ```
+   Then set your server ID in `shared/sv_config.lua` (server-only, never sent to clients):
    ```lua
    Config.DiscordRoles = {
-       botToken     = 'YOUR_BOT_TOKEN',
        guildId      = 'YOUR_SERVER_ID',
        cacheSeconds = 300
    }
    ```
+   Leave the convar unset to disable the Discord scope entirely.
 5. Restart the resource, open `/whitelistmenu`, pick the **Discord** scope and type the role ID or its exact name.
 
 Notes:
@@ -98,7 +104,7 @@ Notes:
 
 Every player- and admin-facing string (menu UI, notifications, command feedback,
 Discord log embeds) lives in `locales/<lang>.json`. Shipped languages: **en, de,
-es, fr, it, nl, pl, pt-br**. Pick the language in `config.lua`:
+es, fr, it, nl, pl, pt-br**. Pick the language in `shared/config.lua`:
 
 ```lua
 Config.Locale = 'de'
@@ -115,25 +121,25 @@ are escrow-ignored, so you can edit them freely. Server console output stays in
 English on purpose.
 
 - Notification text can still be overridden per event without touching locale
-  files via the optional `Config.Notifications` table in `config.lua` (see the
+  files via the optional `Config.Notifications` table in `shared/config.lua` (see the
   commented example there).
 - The Discord embed title/footer default to the locale strings; override them in
-  `config_server.lua` → `Config.Discord.title` / `.footer`.
+  `shared/sv_config.lua` → `Config.Discord.title` / `.footer`.
 
 ## Logging
 
-`Config.LogAttempts` in `config_server.lua` is the master switch. Two backends,
+`Config.LogAttempts` in `shared/sv_config.lua` is the master switch. Two backends,
 usable together or separately:
 
 **Discord webhook** — the URL is a secret, so it lives in `server.cfg` as a
 convar (not in any script file):
 
 ```
-set nex_itemwhitelist:webhook "https://discord.com/api/webhooks/..."
+set nexdev_itemwhitelist:webhook "https://discord.com/api/webhooks/..."
 ```
 
 Use `set`, **not** `setr` — `setr` would replicate the URL to every client.
-Embed color / title / footer are configurable in `config_server.lua` →
+Embed color / title / footer are configurable in `shared/sv_config.lua` →
 `Config.Discord`. (Configs from before v1.0.5 that still set
 `Config.Discord.webhook` keep working; the convar wins when both are set.)
 

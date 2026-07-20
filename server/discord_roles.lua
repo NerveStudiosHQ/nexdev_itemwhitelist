@@ -1,6 +1,8 @@
 --[[
     Discord role authorization (scope = 'discord').
-    Talks to the Discord REST API with the bot token from Config.DiscordRoles.
+    Talks to the Discord REST API with the bot token from the
+    `nexdev_itemwhitelist:botToken` convar (set in server.cfg with `set`,
+    never `setr` - the token is a secret and must not replicate to clients).
 
     Design: ox_inventory hooks need synchronous answers, so member roles are
     fetched asynchronously (on join / on TTL expiry) into a per-player cache
@@ -23,15 +25,21 @@ local function cfg()
     return Config.DiscordRoles or {}
 end
 
+-- Read per call so `set nexdev_itemwhitelist:botToken ...` from the live
+-- console applies without a resource restart.
+local function botToken()
+    return GetConvar('nexdev_itemwhitelist:botToken', '')
+end
+
 function NEX.DiscordRolesEnabled()
     local c = cfg()
-    return type(c.botToken) == 'string' and c.botToken ~= ''
+    return botToken() ~= ''
         and type(c.guildId) == 'string' and c.guildId ~= ''
 end
 
 local function authHeaders()
     return {
-        ['Authorization'] = 'Bot ' .. cfg().botToken,
+        ['Authorization'] = 'Bot ' .. botToken(),
         ['Content-Type'] = 'application/json'
     }
 end
@@ -73,7 +81,7 @@ local function refreshGuildRoles()
         if status == 200 and body then
             ingestGuildRoles(body)
         else
-            NEX.Print(('Discord guild role fetch failed (HTTP %s) - check botToken / guildId in config_server.lua'):format(tostring(status)))
+            NEX.Print(('Discord guild role fetch failed (HTTP %s) - check the `nexdev_itemwhitelist:botToken` convar and guildId in shared/sv_config.lua'):format(tostring(status)))
         end
     end, 'GET', '', authHeaders())
 end

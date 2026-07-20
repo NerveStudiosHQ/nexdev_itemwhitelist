@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { FiSearch, FiX } from 'react-icons/fi';
+import { FiGrid, FiList, FiSearch, FiShield, FiX } from 'react-icons/fi';
 
 import { fetchNui } from './utils/fetchNui';
 import { useNuiEvent } from './utils/useNuiEvent';
@@ -13,10 +13,12 @@ import { Row } from './components/Row';
 import { EmptyState } from './components/EmptyState';
 import { Spinner } from './components/Spinner';
 import { AddBar } from './components/AddBar';
+import { Catalog } from './components/Catalog';
 import { ConfirmModal } from './components/ConfirmModal';
 import { Toast } from './components/Toast';
+import { Segmented } from './components/Segmented';
 
-// Browser dev mock so `bun run dev` shows a populated panel.
+// Browser dev mocks so `bun run dev` shows a populated panel.
 const MOCK = {
   items: [
     { id: 1, type: 'item', name: 'radio', scope: 'job', scopeValue: 'police', addedBy: 'console' },
@@ -30,17 +32,32 @@ const MOCK = {
   ]
 };
 
-const detectType = (name) => (name || '').trim().toUpperCase().startsWith('WEAPON_') ? 'weapon' : 'item';
+const MOCK_CATALOG = [
+  { name: 'bandage', label: 'Bandage', type: 'item' },
+  { name: 'handcuffs', label: 'Handcuffs', type: 'item' },
+  { name: 'lockpick', label: 'Lockpick', type: 'item' },
+  { name: 'radio', label: 'Radio', type: 'item' },
+  { name: 'vip_crate', label: 'VIP Crate', type: 'item' },
+  { name: 'WEAPON_CARBINERIFLE', label: 'Carbine Rifle', type: 'weapon' },
+  { name: 'WEAPON_KNIFE', label: 'Knife', type: 'weapon' },
+  { name: 'WEAPON_PISTOL', label: 'Pistol', type: 'weapon' }
+];
 
 export default function App() {
   const dev = isEnvBrowser();
   const [open, setOpen] = useState(dev);
+  const [tab, setTab] = useState('list');
+
   const [list, setList] = useState(dev ? MOCK : { items: [], weapons: [] });
   const [loading, setLoading] = useState(!dev);
   const [busy, setBusy] = useState(false);
 
+  const [catalog, setCatalog] = useState(dev ? MOCK_CATALOG : []);
+  const [catalogLoading, setCatalogLoading] = useState(!dev);
+  const [selected, setSelected] = useState(null);
+
   const [search, setSearch] = useState('');
-  const [draft, setDraft] = useState('');
+  const [catalogSearch, setCatalogSearch] = useState('');
   const [scope, setScope] = useState('job');
   const [scopeValue, setScopeValue] = useState('');
 
@@ -57,18 +74,27 @@ export default function App() {
     }
   }, []);
 
+  const loadCatalog = useCallback(async () => {
+    setCatalogLoading(true);
+    const res = await fetchNui('getCatalog');
+    setCatalog(res && Array.isArray(res.items) ? res.items : []);
+    setCatalogLoading(false);
+  }, []);
+
   // ── NUI lifecycle ─────────────────────────────────────────
   useNuiEvent('open', async (data) => {
     applyAccent(data?.accent);
     setLocales(data?.locales);
+    setTab('list');
     setSearch('');
-    setDraft('');
+    setCatalogSearch('');
+    setSelected(null);
     setScope('job');
     setScopeValue('');
     setConfirm(null);
     setOpen(true);
     setLoading(true);
-    await refresh();
+    await Promise.all([refresh(), loadCatalog()]);
     setLoading(false);
   });
 
@@ -92,8 +118,13 @@ export default function App() {
 
   // ── Actions ───────────────────────────────────────────────
   const handleAdd = async () => {
-    const name = draft.trim();
-    if (!name || busy) return;
+    if (busy) return;
+    // The item can only come from the catalog picker — nothing free-typed —
+    // and the server re-validates the name against ox_inventory regardless.
+    if (!selected) {
+      showToast('error', t('ui.err_no_item'));
+      return;
+    }
     if (!scopeValue.trim()) {
       showToast(
         'error',
@@ -101,14 +132,23 @@ export default function App() {
       );
       return;
     }
-    const type = detectType(name);
     setBusy(true);
-    const res = await fetchNui('addEntry', { type, name, scope, scopeValue: scopeValue.trim() });
+    const res = await fetchNui('addEntry', {
+      type: selected.type,
+      name: selected.name,
+      scope,
+      scopeValue: scopeValue.trim()
+    });
     setBusy(false);
     if (res?.ok) {
-      setDraft('');
+      // Back to the menu's default state: whitelist tab, nothing selected,
+      // composer cleared — the fresh entry is immediately visible in the list.
+      setSelected(null);
       setScopeValue('');
-      inputRef.current?.focus();
+      setScope('job');
+      setCatalogSearch('');
+      setSearch('');
+      setTab('list');
       await refresh();
       showToast('success', res.message || t('ui.added'));
     } else {
@@ -143,11 +183,24 @@ export default function App() {
   };
 
   // ── Derived ───────────────────────────────────────────────
+  const catalogByName = useMemo(() => {
+    const m = new Map();
+    for (const it of catalog) m.set(it.name.toLowerCase(), it);
+    return m;
+  }, [catalog]);
+
   const entries = useMemo(() => {
-    const items = (list.items || []).map((e) => ({ ...e, type: 'item' }));
-    const weapons = (list.weapons || []).map((e) => ({ ...e, type: 'weapon' }));
+    // Server rows carry the ox_inventory label; the loaded catalog fills any
+    // gaps so the list always shows label + spawncode when one exists.
+    const withLabel = (e, type) => ({
+      ...e,
+      type,
+      label: e.label || catalogByName.get(e.name.toLowerCase())?.label
+    });
+    const items = (list.items || []).map((e) => withLabel(e, 'item'));
+    const weapons = (list.weapons || []).map((e) => withLabel(e, 'weapon'));
     return [...items, ...weapons].sort((a, b) => a.name.localeCompare(b.name));
-  }, [list]);
+  }, [list, catalogByName]);
 
   const filtered = useMemo(() => {
     if (!search) return entries;
@@ -155,17 +208,29 @@ export default function App() {
     return entries.filter(
       (e) =>
         e.name.toLowerCase().includes(q) ||
+        (e.label && e.label.toLowerCase().includes(q)) ||
         (e.scopeValue && e.scopeValue.toLowerCase().includes(q)) ||
         (e.scopeDisplay && e.scopeDisplay.toLowerCase().includes(q))
     );
   }, [entries, search]);
+
+  // How many whitelist entries each item name currently has — drives the
+  // green "already whitelisted" badges in the catalog.
+  const entryCounts = useMemo(() => {
+    const map = new Map();
+    for (const e of entries) {
+      const key = e.name.toLowerCase();
+      map.set(key, (map.get(key) || 0) + 1);
+    }
+    return map;
+  }, [entries]);
 
   return (
     <AnimatePresence>
       {open && (
         <motion.div
           key="overlay"
-          className="absolute inset-0 flex items-center justify-center"
+          className="absolute inset-0 flex items-center justify-center bg-black/75"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -173,89 +238,123 @@ export default function App() {
         >
           {/* Panel */}
           <motion.div
-            className="nex-glass nex-edge-light relative w-[min(760px,94vw)] max-h-[90vh] flex flex-col rounded-nex-lg overflow-hidden"
+            className="ox-panel relative w-[min(880px,94vw)] max-h-[92vh] flex flex-col overflow-hidden"
             initial={{ opacity: 0, scale: 0.96, y: 14 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: 8, transition: { duration: 0.18, ease: 'easeIn' } }}
             transition={{ type: 'spring', stiffness: 320, damping: 30, mass: 0.9 }}
           >
-            {/* Header */}
-            <div className="flex items-center justify-between px-6 py-5 border-b border-nex-border">
-              <div>
-                <h1 className="text-[16px] font-bold tracking-tight text-nex-bright leading-none">
+            {/* Header band */}
+            <div className="flex items-center gap-3.5 px-5 py-4 border-b border-[#2c2e33] bg-[#141517] rounded-t-[12px] shrink-0">
+              <div className="w-12 h-12 rounded-ox bg-[#25262b] border border-[#373a40] flex items-center justify-center text-white shrink-0">
+                <FiShield className="w-5 h-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h1 className="text-[19px] font-bold text-white leading-tight truncate">
                   {t('ui.title')}
                 </h1>
-                <p className="text-[11.5px] text-nex-muted mt-1.5 flex items-center gap-1.5">
-                  <span className="inline-flex w-1.5 h-1.5 rounded-full bg-nex-success animate-glow-pulse" />
+                <p className="text-[13px] text-zinc-400 mt-0.5 font-medium flex items-center gap-1.5">
+                  <span className="inline-flex w-1.5 h-1.5 rounded-full bg-[#4ade80] animate-pulse" />
                   {t('ui.subtitle')}
                 </p>
               </div>
               <motion.button
-                whileHover={{ rotate: 90 }}
                 whileTap={{ scale: 0.9 }}
                 transition={spring}
                 onClick={close}
-                className="nex-btn-ghost p-2"
+                className="w-11 h-11 rounded-ox border border-[#373a40] bg-[#25262b] hover:bg-[#2c2e33] hover:border-[#5c5f66] flex items-center justify-center text-zinc-300 hover:text-white transition-colors shrink-0"
                 title={t('ui.close_hint')}
               >
-                <FiX className="w-5 h-5" />
+                <FiX className="w-4 h-4" />
               </motion.button>
             </div>
 
-            {/* Search */}
-            <div className="px-6 pt-5 pb-3">
-              <div className="relative">
-                <FiSearch
-                  className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-nex-muted pointer-events-none"
-                  strokeWidth={2.25}
-                />
-                <input
-                  type="text"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder={t('ui.search_placeholder')}
-                  className="nex-input pl-10"
-                />
-              </div>
+            {/* Tabs */}
+            <div className="px-5 py-3 border-b border-[#2c2e33] shrink-0">
+              <Segmented
+                options={[
+                  { value: 'list', label: t('ui.tab_whitelist'), icon: FiList, count: entries.length },
+                  { value: 'catalog', label: t('ui.tab_catalog'), icon: FiGrid, count: catalog.length }
+                ]}
+                value={tab}
+                onChange={setTab}
+                layoutGroup="tabs"
+              />
             </div>
 
-            {/* List */}
-            <div className="flex-1 min-h-[240px] max-h-[44vh] overflow-y-auto overflow-x-hidden px-4 pb-2">
-              {loading ? (
-                <Spinner />
-              ) : filtered.length === 0 ? (
-                <EmptyState searching={!!search} />
-              ) : (
-                <div className="space-y-0.5 py-1">
-                  <AnimatePresence initial={false}>
-                    {filtered.map((entry, i) => (
-                      <Row
-                        key={entry.id}
-                        entry={entry}
-                        type={entry.type}
-                        index={i}
-                        onRemove={askRemove}
-                        busy={busy}
-                      />
-                    ))}
-                  </AnimatePresence>
+            {tab === 'list' ? (
+              <>
+                {/* Whitelist search */}
+                <div className="px-5 py-4 border-b border-[#2c2e33] flex items-center gap-2.5">
+                  <div className="relative flex-1">
+                    <FiSearch
+                      className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400 pointer-events-none"
+                      strokeWidth={2.25}
+                    />
+                    <input
+                      type="text"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      placeholder={t('ui.search_placeholder')}
+                      className="ox-input pl-11"
+                    />
+                  </div>
+                  <span className="h-11 px-3.5 rounded-ox bg-[#25262b] border border-[#373a40] flex items-center text-[13px] font-semibold text-zinc-300 tabular-nums shrink-0">
+                    {filtered.length} / {entries.length}
+                  </span>
                 </div>
-              )}
-            </div>
 
-            {/* Composer */}
-            <AddBar
-              scope={scope}
-              onScope={setScope}
-              scopeValue={scopeValue}
-              onScopeValue={setScopeValue}
-              draft={draft}
-              onDraft={setDraft}
-              busy={busy}
-              onAdd={handleAdd}
-              inputRef={inputRef}
-            />
-
+                {/* Entries */}
+                <div className="flex-1 min-h-[240px] max-h-[48vh] overflow-y-auto overflow-x-hidden px-4 py-3 scrollbar-hide">
+                  {loading ? (
+                    <Spinner />
+                  ) : filtered.length === 0 ? (
+                    <EmptyState searching={!!search} />
+                  ) : (
+                    <div className="space-y-2">
+                      <AnimatePresence initial={false}>
+                        {filtered.map((entry, i) => (
+                          <Row
+                            key={entry.id}
+                            entry={entry}
+                            type={entry.type}
+                            index={i}
+                            onRemove={askRemove}
+                            busy={busy}
+                          />
+                        ))}
+                      </AnimatePresence>
+                    </div>
+                  )}
+                </div>
+              </>
+            ) : (
+              <>
+                <Catalog
+                  items={catalog}
+                  loading={catalogLoading}
+                  entryCounts={entryCounts}
+                  selected={selected}
+                  onSelect={(it) => {
+                    setSelected(it);
+                    if (it) inputRef.current?.focus();
+                  }}
+                  search={catalogSearch}
+                  onSearch={setCatalogSearch}
+                />
+                <AddBar
+                  selected={selected}
+                  onClearSelected={() => setSelected(null)}
+                  scope={scope}
+                  onScope={setScope}
+                  scopeValue={scopeValue}
+                  onScopeValue={setScopeValue}
+                  busy={busy}
+                  onAdd={handleAdd}
+                  inputRef={inputRef}
+                />
+              </>
+            )}
           </motion.div>
 
           {/* Remove confirmation */}

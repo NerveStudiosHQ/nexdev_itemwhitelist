@@ -1,5 +1,5 @@
 --[[
-    nex_itemwhitelist - shared bootstrap
+    nexdev_itemwhitelist - shared bootstrap
     Defines the NEX namespace used by every module on both sides.
 ]]
 

@@ -1,28 +1,29 @@
 import { useState, useEffect } from 'react';
 import { FiShield, FiCrosshair } from 'react-icons/fi';
 
-// Pulls the item/weapon sprite straight from ox_inventory's web images. Falls
-// back to a themed glyph when the image is missing (most weapons, custom items).
-export function ItemImage({ name, type }) {
-  const [failed, setFailed] = useState(false);
-  useEffect(() => setFailed(false), [name]);
+// ox_inventory ships item sprites as .png by default, but plenty of servers
+// convert their image folder to .webp — try each extension in order before
+// falling back to a glyph.
+const EXTENSIONS = ['png', 'webp'];
 
-  const src = `nui://ox_inventory/web/images/${(name || '').toLowerCase()}.png`;
+// Pulls the item/weapon sprite straight from ox_inventory's web images.
+export function ItemImage({ name, type }) {
+  const [extIndex, setExtIndex] = useState(0);
+  useEffect(() => setExtIndex(0), [name]);
+
+  const failed = extIndex >= EXTENSIONS.length;
+  const src = `nui://ox_inventory/web/images/${(name || '').toLowerCase()}.${EXTENSIONS[extIndex]}`;
   const Fallback = type === 'weapon' ? FiCrosshair : FiShield;
 
   return (
-    <div className="relative w-10 h-10 rounded-nex-sm bg-nex-elevated border border-nex-border flex items-center justify-center text-nex-muted shrink-0 overflow-hidden">
-      <span
-        className="absolute inset-0 opacity-0"
-        style={{ background: 'radial-gradient(circle at 50% 30%, rgb(var(--nex-accent-rgb) / 0.18), transparent 70%)' }}
-      />
+    <div className="w-10 h-10 rounded-ox bg-[#1a1b1e] border border-[#2c2e33] flex items-center justify-center text-zinc-500 shrink-0 overflow-hidden">
       {failed ? (
         <Fallback className="w-4 h-4" strokeWidth={2.25} />
       ) : (
         <img
           src={src}
           alt={name}
-          onError={() => setFailed(true)}
+          onError={() => setExtIndex((i) => i + 1)}
           draggable={false}
           className="w-7 h-7 object-contain select-none pointer-events-none"
         />

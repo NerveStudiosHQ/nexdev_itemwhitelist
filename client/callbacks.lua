@@ -4,17 +4,22 @@
 ]]
 
 RegisterNUICallback('getList', function(_, cb)
-    local result = lib.callback.await('nex_itemwhitelist:getList', false)
+    local result = lib.callback.await('nexdev_itemwhitelist:getList', false)
     cb(result or { items = {}, weapons = {} })
 end)
 
+RegisterNUICallback('getCatalog', function(_, cb)
+    local result = lib.callback.await('nexdev_itemwhitelist:getCatalog', false)
+    cb(result or { items = {} })
+end)
+
 RegisterNUICallback('addEntry', function(data, cb)
-    local result = lib.callback.await('nex_itemwhitelist:add', false, data)
+    local result = lib.callback.await('nexdev_itemwhitelist:add', false, data)
     cb(result or { ok = false, message = locale('ui.no_response') })
 end)
 
 RegisterNUICallback('removeEntry', function(data, cb)
-    local result = lib.callback.await('nex_itemwhitelist:remove', false, data)
+    local result = lib.callback.await('nexdev_itemwhitelist:remove', false, data)
     cb(result or { ok = false, message = locale('ui.no_response') })
 end)
 

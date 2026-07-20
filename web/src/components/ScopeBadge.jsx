@@ -9,8 +9,8 @@ const MAP = {
 };
 
 // Small pill showing who an entry is scoped to (a job, a specific player
-// identifier, or a Discord role). Raw IDs / identifiers get a monospace,
-// truncated treatment; discord entries prefer the resolved role name.
+// identifier, or a Discord role). Raw IDs / identifiers get a truncated
+// treatment; discord entries prefer the resolved role name.
 export function ScopeBadge({ entry }) {
   const config = MAP[entry.scope];
   if (!config) return null;
@@ -20,11 +20,11 @@ export function ScopeBadge({ entry }) {
 
   return (
     <span
-      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border border-nex-border bg-white/[0.06] text-nex-subtle"
+      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-semibold border border-[#2c2e33] bg-[#1a1b1e] text-zinc-300 shrink-0"
       title={mono || entry.scope === 'discord' ? entry.scopeValue : undefined}
     >
-      <Icon className="w-3 h-3 text-nex-accent" strokeWidth={2.5} />
-      <span className={mono ? 'font-mono max-w-[140px] truncate tracking-tight' : ''}>{label}</span>
+      <Icon className="w-3 h-3 text-zinc-400" strokeWidth={2.5} />
+      <span className={mono ? 'max-w-[140px] truncate tabular-nums' : ''}>{label}</span>
     </span>
   );
 }

@@ -6,7 +6,7 @@
 function NEX.SendPlayerNotify(source, notifyType)
     if not Config.EnableNotifications then return end
     if not source then return end
-    TriggerClientEvent('nex_itemwhitelist:notify', source, notifyType)
+    TriggerClientEvent('nexdev_itemwhitelist:notify', source, notifyType)
 end
 
 function NEX.SendCommandNotify(source, title, message, type)
@@ -14,5 +14,5 @@ function NEX.SendCommandNotify(source, title, message, type)
         print(('[%s][%s] %s'):format(NEX.Resource, tostring(title), tostring(message)))
         return
     end
-    TriggerClientEvent('nex_itemwhitelist:commandNotify', source, title, message, type)
+    TriggerClientEvent('nexdev_itemwhitelist:commandNotify', source, title, message, type)
 end

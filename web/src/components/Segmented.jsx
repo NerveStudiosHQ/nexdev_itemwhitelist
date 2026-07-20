@@ -5,8 +5,8 @@ function Badge({ count, active }) {
   const value = useCountUp(count);
   return (
     <span
-      className={`ml-1 text-[10px] font-bold tabular-nums px-1.5 py-0.5 rounded-full transition-colors duration-150 ${
-        active ? 'bg-accent-fg/15 text-accent-fg' : 'bg-white/10 text-nex-subtle'
+      className={`ml-1 text-[11px] font-bold tabular-nums px-1.5 py-0.5 rounded-full border transition-colors duration-150 ${
+        active ? 'bg-[#2c2e33] border-[#373a40] text-white' : 'bg-[#25262b] border-[#373a40] text-zinc-400'
       }`}
     >
       {value}
@@ -19,7 +19,7 @@ function Badge({ count, active }) {
 // over the same animated pill.
 export function Segmented({ options, value, onChange, layoutGroup }) {
   return (
-    <div className="nex-segment">
+    <div className="flex gap-1 p-1 rounded-ox bg-[#1a1b1e] border border-[#2c2e33]">
       {options.map(({ value: v, label, icon: Icon, count }) => {
         const active = value === v;
         return (
@@ -27,16 +27,15 @@ export function Segmented({ options, value, onChange, layoutGroup }) {
             key={v}
             type="button"
             onClick={() => onChange(v)}
-            className={`relative flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-nex-sm text-[13px] font-semibold tracking-tight transition-colors duration-150 ${
-              active ? 'text-accent-fg' : 'text-nex-muted hover:text-nex-bright'
+            className={`relative flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-ox-sm text-[14px] font-semibold tracking-tight transition-colors duration-150 ${
+              active ? 'text-white' : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
             {active && (
               <motion.span
                 layoutId={`seg-${layoutGroup}`}
                 transition={pill}
-                className="absolute inset-0 rounded-nex-sm bg-gradient-accent"
-                style={{ boxShadow: '0 6px 18px -6px rgb(var(--nex-accent-rgb) / 0.55), inset 0 1px 0 rgba(255,255,255,0.4)' }}
+                className="absolute inset-0 rounded-ox-sm bg-[#25262b] border border-[#373a40]"
               />
             )}
             <span className="relative z-10 flex items-center gap-2">

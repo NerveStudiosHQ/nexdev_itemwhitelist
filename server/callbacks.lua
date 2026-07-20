@@ -3,17 +3,22 @@
     plus the `requestOpen` net event the client fires when the admin runs the command.
 ]]
 
-lib.callback.register('nex_itemwhitelist:hasAccess', function(source)
+lib.callback.register('nexdev_itemwhitelist:hasAccess', function(source)
     return NEX.HasMenuPermission(source)
 end)
 
-lib.callback.register('nex_itemwhitelist:getList', function(source)
+lib.callback.register('nexdev_itemwhitelist:getList', function(source)
     if not NEX.HasMenuPermission(source) then return { error = 'no_access' } end
     if not NEX.DbReady then return { error = 'not_ready' } end
     return NEX.ListWhitelist()
 end)
 
-lib.callback.register('nex_itemwhitelist:add', function(source, payload)
+lib.callback.register('nexdev_itemwhitelist:getCatalog', function(source)
+    if not NEX.HasMenuPermission(source) then return { error = 'no_access' } end
+    return { items = NEX.GetItemCatalog() }
+end)
+
+lib.callback.register('nexdev_itemwhitelist:add', function(source, payload)
     if not NEX.HasMenuPermission(source) then return { ok = false, message = locale('command.no_permission') } end
     if not NEX.DbReady then return { ok = false, message = locale('command.db_not_ready') } end
     if type(payload) ~= 'table' then return { ok = false, message = locale('command.invalid_payload') } end
@@ -29,7 +34,7 @@ lib.callback.register('nex_itemwhitelist:add', function(source, payload)
     return { ok = ok, message = message }
 end)
 
-lib.callback.register('nex_itemwhitelist:remove', function(source, payload)
+lib.callback.register('nexdev_itemwhitelist:remove', function(source, payload)
     if not NEX.HasMenuPermission(source) then return { ok = false, message = locale('command.no_permission') } end
     if not NEX.DbReady then return { ok = false, message = locale('command.db_not_ready') } end
     if type(payload) ~= 'table' then return { ok = false, message = locale('command.invalid_payload') } end
@@ -44,11 +49,11 @@ lib.callback.register('nex_itemwhitelist:remove', function(source, payload)
     return { ok = false, message = locale('command.missing_id_or_name') }
 end)
 
-RegisterNetEvent('nex_itemwhitelist:requestOpen', function()
+RegisterNetEvent('nexdev_itemwhitelist:requestOpen', function()
     local src = source
     if not NEX.HasMenuPermission(src) then
         NEX.SendCommandNotify(src, locale('menu.no_permission_title'), locale('menu.no_permission'), 'error')
         return
     end
-    TriggerClientEvent('nex_itemwhitelist:open', src)
+    TriggerClientEvent('nexdev_itemwhitelist:open', src)
 end)

@@ -108,9 +108,11 @@ Config.EnforceCreations = true
 Config.UpdateCheck = ''
 
 -- NOTE: Everything Discord-related (role whitelisting bot + webhook logging)
--- lives in `config_server.lua`. This file is a SHARED script - it is sent to
--- every connecting client - so bot tokens / webhook URLs must never go here.
+-- lives in `shared/sv_config.lua` (loaded server-side only) and in server.cfg
+-- convars (`nexdev_itemwhitelist:botToken` / `nexdev_itemwhitelist:webhook`).
+-- This file is a SHARED script - it is sent to every connecting client - so
+-- bot tokens / webhook URLs must never go here.
 
 -- NOTE: Whitelisted items / weapons themselves are NOT defined here.
--- They live in the `nex_whitelist` MySQL table and are managed in-game
+-- They live in the `nexdev_whitelist` MySQL table and are managed in-game
 -- via /whitelistmenu (or the chat commands above).

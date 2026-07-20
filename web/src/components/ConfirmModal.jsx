@@ -30,32 +30,16 @@ export function ConfirmModal({
         className="absolute inset-0 bg-black/80"
         onMouseDown={(e) => e.target === e.currentTarget && onCancel()}
       />
-      <div
-        className="absolute inset-0 pointer-events-none"
-        style={{
-          background: danger
-            ? 'radial-gradient(ellipse 500px 400px at 50% 50%, rgba(248,113,113,0.16), transparent 65%)'
-            : 'radial-gradient(ellipse 500px 400px at 50% 50%, rgb(var(--nex-accent-rgb) / 0.08), transparent 65%)'
-        }}
-      />
 
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 10 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.97, y: 6, transition: { duration: 0.14, ease: 'easeIn' } }}
         transition={spring}
-        className="relative w-[440px] bg-gradient-panel rounded-nex-lg overflow-hidden"
-        style={{
-          boxShadow: danger
-            ? '0 30px 60px -12px rgba(0,0,0,0.85), 0 0 0 1px rgba(248,113,113,0.30), 0 0 40px -8px rgba(248,113,113,0.40), inset 0 1px 0 rgba(255,255,255,0.05)'
-            : '0 30px 60px -12px rgba(0,0,0,0.85), 0 0 0 1px rgb(var(--nex-accent-rgb) / 0.18), 0 0 40px -8px rgb(var(--nex-accent-rgb) / 0.18), inset 0 1px 0 rgba(255,255,255,0.05)'
-        }}
+        className="relative w-[440px] ox-panel overflow-hidden"
+        style={danger ? { borderColor: 'rgba(248,113,113,0.35)' } : undefined}
       >
-        <span
-          className={`absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent ${danger ? 'via-nex-danger' : 'via-nex-accent'} to-transparent pointer-events-none`}
-        />
-
-        <button onClick={onCancel} className="absolute top-3 right-3 nex-btn-ghost p-1.5">
+        <button onClick={onCancel} className="absolute top-3 right-3 ox-btn-ghost p-1.5">
           <FiX className="w-4 h-4" />
         </button>
 
@@ -64,27 +48,24 @@ export function ConfirmModal({
             initial={{ scale: 0.6, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ ...spring, delay: 0.05 }}
-            className={`mx-auto w-12 h-12 rounded-full flex items-center justify-center mb-4 ${
-              danger ? 'bg-nex-danger-dim text-nex-danger' : 'bg-nex-accent-dim text-nex-accent-soft'
+            className={`mx-auto w-12 h-12 rounded-full flex items-center justify-center mb-4 border ${
+              danger
+                ? 'bg-red-500/10 text-red-300 border-red-500/30'
+                : 'bg-[#25262b] text-white border-[#373a40]'
             }`}
-            style={{
-              boxShadow: danger
-                ? '0 0 24px -2px rgba(248,113,113,0.45), inset 0 0 0 1px rgba(248,113,113,0.30)'
-                : '0 0 24px -2px rgb(var(--nex-accent-rgb) / 0.30), inset 0 0 0 1px rgb(var(--nex-accent-rgb) / 0.20)'
-            }}
           >
             <FiAlertTriangle className="w-5 h-5" />
           </motion.div>
 
-          <h3 className="text-[15px] font-semibold text-nex-bright tracking-tight">{title}</h3>
-          <p className="text-[12px] text-nex-subtle mt-2 leading-relaxed">{message}</p>
+          <h3 className="text-[16px] font-bold text-white tracking-tight">{title}</h3>
+          <p className="text-[13px] text-zinc-400 mt-2 leading-relaxed">{message}</p>
         </div>
 
-        <div className="px-5 pb-5 flex gap-2">
-          <button onClick={onCancel} className="nex-btn flex-1">{cancelLabel || t('ui.cancel')}</button>
+        <div className="px-5 pb-5 flex gap-2.5">
+          <button onClick={onCancel} className="ox-btn flex-1">{cancelLabel || t('ui.cancel')}</button>
           <button
             onClick={onConfirm}
-            className={(danger ? 'nex-btn-danger' : 'nex-btn-primary') + ' flex-1'}
+            className={(danger ? 'ox-btn-danger' : 'ox-btn-primary') + ' flex-1'}
             autoFocus
           >
             {confirmLabel || t('ui.confirm')}

@@ -1,7 +1,7 @@
--- nex_itemwhitelist - database install
+-- nexdev_itemwhitelist - database install
 -- Auto-created / auto-migrated on first start; you can also import this manually.
 
-CREATE TABLE IF NOT EXISTS `nex_whitelist` (
+CREATE TABLE IF NOT EXISTS `nexdev_whitelist` (
     `id`           INT(11)     NOT NULL AUTO_INCREMENT,
     `type`         ENUM('item','weapon') NOT NULL,
     `name`         VARCHAR(64) NOT NULL,

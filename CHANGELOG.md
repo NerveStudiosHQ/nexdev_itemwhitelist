@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to **nex_itemwhitelist** are documented here. The top entry is
+All notable changes to **nexdev_itemwhitelist** are documented here. The top entry is
 what gets published to the GitHub release and the Discord announcement, so keep it
 curated. Format follows [Keep a Changelog](https://keepachangelog.com/) and this
 project adheres to [Semantic Versioning](https://semver.org/).
@@ -62,7 +62,7 @@ items reach (or stay blocked for) the wrong players.
 
 ### Changed
 - **Discord webhook URL moved to a server.cfg convar** —
-  `set nex_itemwhitelist:webhook "https://discord.com/api/webhooks/..."` —
+  `set nexdev_itemwhitelist:webhook "https://discord.com/api/webhooks/..."` —
   so the secret no longer lives in a script file (use `set`, not `setr`).
   Old configs that still set `Config.Discord.webhook` keep working; the
   convar wins when both are set. Embed color/title/footer stay in

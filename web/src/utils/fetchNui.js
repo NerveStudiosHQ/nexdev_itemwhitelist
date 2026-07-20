@@ -13,7 +13,7 @@ export async function fetchNui(eventName, data) {
 
   const resourceName = window.GetParentResourceName
     ? window.GetParentResourceName()
-    : 'nex_itemwhitelist';
+    : 'nexdev_itemwhitelist';
 
   try {
     const resp = await nativeFetch(`https://${resourceName}/${eventName}`, {
