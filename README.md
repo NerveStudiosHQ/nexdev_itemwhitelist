@@ -26,7 +26,7 @@ Drag-and-drop item whitelist for **ox_inventory**. Lock items down by **player**
 ## Installation
 
 1. Drop the `nexdev_itemwhitelist` folder into your `resources/` directory.
-2. Import `install.sql` into your database (or just start the resource — the table auto-creates / auto-migrates on first launch).
+2. Import `install/install.sql` into your database (or just start the resource — the table auto-creates / auto-migrates on first launch).
 3. Add to your `server.cfg`, **after** ox_inventory / ox_lib / oxmysql:
    ```
    ensure nexdev_itemwhitelist
