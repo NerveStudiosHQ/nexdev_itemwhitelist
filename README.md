@@ -1,4 +1,4 @@
-# NEX Item Whitelist
+# nexdev_itemwhitelist
 
 Drag-and-drop item whitelist for **ox_inventory**. Lock items down by **player**, by **job**, or by **Discord role** — admins manage the list live from a clean in-game menu.
 

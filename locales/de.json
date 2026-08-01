@@ -119,7 +119,7 @@
     "discord.api_unreachable": "Discord-API zum Auflösen des Rollennamens nicht erreichbar - versuche stattdessen die Rollen-ID",
 
     "log.embed_title": "Whitelist-Items - Protokoll blockierter Transfers",
-    "log.embed_footer": "NEX Whitelisted Items System",
+    "log.embed_footer": "NEX.dev Whitelisted Items System",
     "log.field_player": "Spieler",
     "log.field_target": "Ziel",
     "log.field_item": "Item",

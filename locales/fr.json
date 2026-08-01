@@ -119,7 +119,7 @@
     "discord.api_unreachable": "Impossible de joindre l'API Discord pour résoudre ce nom de rôle - essayez plutôt l'ID du rôle",
 
     "log.embed_title": "Objets en Liste Blanche - Journal des Tentatives de Transfert",
-    "log.embed_footer": "NEX Whitelisted Items System",
+    "log.embed_footer": "NEX.dev Whitelisted Items System",
     "log.field_player": "Joueur",
     "log.field_target": "Cible",
     "log.field_item": "Objet",

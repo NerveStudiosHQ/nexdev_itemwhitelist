@@ -53,7 +53,7 @@ Config.LogAttempts = true
 Config.Discord = {
     color = 16711680,
     -- title  = 'Whitelisted Items - Transfer Attempt Log',
-    -- footer = 'NEX Whitelisted Items System'
+    -- footer = 'NEX.dev Whitelisted Items System'
 }
 
 -- Also send every blocked attempt through ox_lib's logger (lib.logger), which

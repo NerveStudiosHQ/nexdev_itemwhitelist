@@ -119,7 +119,7 @@
     "discord.api_unreachable": "Kon de Discord-API niet bereiken om die rolnaam op te zoeken - probeer het rol-ID",
 
     "log.embed_title": "Whitelist-items - Logboek geblokkeerde overdrachten",
-    "log.embed_footer": "NEX Whitelisted Items System",
+    "log.embed_footer": "NEX.dev Whitelisted Items System",
     "log.field_player": "Speler",
     "log.field_target": "Doelwit",
     "log.field_item": "Item",

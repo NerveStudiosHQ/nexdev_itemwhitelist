@@ -119,7 +119,7 @@
     "discord.api_unreachable": "Impossibile raggiungere l'API di Discord per risolvere quel nome di ruolo - prova con l'ID del ruolo",
 
     "log.embed_title": "Oggetti in Whitelist - Registro Tentativi di Trasferimento",
-    "log.embed_footer": "NEX Whitelisted Items System",
+    "log.embed_footer": "NEX.dev Whitelisted Items System",
     "log.field_player": "Giocatore",
     "log.field_target": "Destinatario",
     "log.field_item": "Oggetto",

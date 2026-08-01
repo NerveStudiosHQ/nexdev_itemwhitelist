@@ -119,7 +119,7 @@
     "discord.api_unreachable": "Nie udało się połączyć z API Discord, aby znaleźć tę rolę - spróbuj podać ID roli",
 
     "log.embed_title": "Przedmioty z Białej Listy - Dziennik Zablokowanych Transferów",
-    "log.embed_footer": "NEX Whitelisted Items System",
+    "log.embed_footer": "NEX.dev Whitelisted Items System",
     "log.field_player": "Gracz",
     "log.field_target": "Cel",
     "log.field_item": "Przedmiot",

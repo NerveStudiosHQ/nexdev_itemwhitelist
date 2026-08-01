@@ -119,7 +119,7 @@
     "discord.api_unreachable": "Could not reach the Discord API to resolve that role name - try the role ID instead",
 
     "log.embed_title": "Whitelisted Items - Transfer Attempt Log",
-    "log.embed_footer": "NEX Whitelisted Items System",
+    "log.embed_footer": "NEX.dev Whitelisted Items System",
     "log.field_player": "Player",
     "log.field_target": "Target",
     "log.field_item": "Item",

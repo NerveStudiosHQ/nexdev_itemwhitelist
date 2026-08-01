@@ -119,7 +119,7 @@
     "discord.api_unreachable": "Não foi possível acessar a API do Discord para resolver esse nome de cargo - tente o ID do cargo",
 
     "log.embed_title": "Itens da Lista Branca - Registro de Tentativas de Transferência",
-    "log.embed_footer": "NEX Whitelisted Items System",
+    "log.embed_footer": "NEX.dev Whitelisted Items System",
     "log.field_player": "Jogador",
     "log.field_target": "Alvo",
     "log.field_item": "Item",
