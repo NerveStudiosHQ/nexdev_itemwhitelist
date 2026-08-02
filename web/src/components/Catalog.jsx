@@ -1,9 +1,7 @@
-import { useMemo } from 'react';
-import { motion } from 'framer-motion';
+import { memo, useMemo } from 'react';
 import { FiSearch, FiCheck, FiInbox } from 'react-icons/fi';
 import { ItemImage } from './ItemImage';
 import { Spinner } from './Spinner';
-import { fadeUp, staggerContainer } from '../utils/motion';
 import { t } from '../utils/i18n';
 
 // Render cap: with 1000+ registered items we only mount the first slice of
@@ -18,6 +16,45 @@ export function TypeChip({ type }) {
     </span>
   );
 }
+
+// Each card was a <motion.button> with staggered variants — 60 independent
+// animation drivers spun up on open and churned on every search keystroke.
+// They're plain buttons now: the grid does one CSS fade as a whole, and memo
+// means typing in the search box only re-renders cards that actually changed.
+const CatalogCard = memo(function CatalogCard({ item, active, count, onSelect }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(active ? null : item)}
+      className={`flex items-center gap-3 px-3 py-2.5 rounded-ox border text-left transition-colors duration-150 ${
+        active
+          ? 'bg-[#2c2e33] border-[#5c5f66]'
+          : 'bg-[#25262b] border-[#373a40] hover:bg-[#2c2e33] hover:border-[#5c5f66]'
+      }`}
+    >
+      <ItemImage name={item.name} type={item.type} />
+      <div className="min-w-0 flex-1">
+        <div className="text-[14px] font-semibold text-white truncate">{item.label}</div>
+        <div className="text-[12px] text-zinc-400 truncate">{item.name}</div>
+      </div>
+      <div className="flex items-center gap-1.5 shrink-0">
+        {count > 0 && (
+          <span
+            className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-300 tabular-nums"
+            title={t('ui.badge_whitelisted')}
+          >
+            {count}
+          </span>
+        )}
+        {active ? (
+          <FiCheck className="w-4 h-4 text-white" strokeWidth={2.5} />
+        ) : (
+          <TypeChip type={item.type} />
+        )}
+      </div>
+    </button>
+  );
+});
 
 // Browsable, searchable mirror of ox_inventory's item registry. Clicking a
 // card selects it into the composer below — free-typed names are gone, so
@@ -57,11 +94,11 @@ export function Catalog({ items, loading, entryCounts, selected, onSelect, searc
       </div>
 
       {/* Grid */}
-      <div className="flex-1 min-h-[220px] max-h-[38vh] overflow-y-auto overflow-x-hidden px-4 py-3 scrollbar-hide">
+      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 py-3 scrollbar-hide">
         {loading ? (
           <Spinner />
         ) : filtered.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-14 text-center">
+          <div className="min-h-full flex flex-col items-center justify-center py-14 text-center">
             <div className="w-16 h-16 rounded-full border border-[#373a40] bg-[#25262b] flex items-center justify-center text-zinc-600 mb-4">
               <FiInbox className="w-7 h-7" strokeWidth={1.75} />
             </div>
@@ -70,51 +107,17 @@ export function Catalog({ items, loading, entryCounts, selected, onSelect, searc
           </div>
         ) : (
           <>
-            <motion.div
-              variants={staggerContainer(0.012, 0.01)}
-              initial="hidden"
-              animate="show"
-              className="grid grid-cols-2 gap-2"
-            >
-              {visible.map((it) => {
-                const active = selected?.name === it.name;
-                const count = entryCounts.get(it.name.toLowerCase()) || 0;
-                return (
-                  <motion.button
-                    key={it.name}
-                    type="button"
-                    variants={fadeUp}
-                    onClick={() => onSelect(active ? null : it)}
-                    className={`flex items-center gap-3 px-3 py-2.5 rounded-ox border text-left transition-colors ${
-                      active
-                        ? 'bg-[#2c2e33] border-[#5c5f66]'
-                        : 'bg-[#25262b] border-[#373a40] hover:bg-[#2c2e33] hover:border-[#5c5f66]'
-                    }`}
-                  >
-                    <ItemImage name={it.name} type={it.type} />
-                    <div className="min-w-0 flex-1">
-                      <div className="text-[14px] font-semibold text-white truncate">{it.label}</div>
-                      <div className="text-[12px] text-zinc-400 truncate">{it.name}</div>
-                    </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      {count > 0 && (
-                        <span
-                          className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-300 tabular-nums"
-                          title={t('ui.badge_whitelisted')}
-                        >
-                          {count}
-                        </span>
-                      )}
-                      {active ? (
-                        <FiCheck className="w-4 h-4 text-white" strokeWidth={2.5} />
-                      ) : (
-                        <TypeChip type={it.type} />
-                      )}
-                    </div>
-                  </motion.button>
-                );
-              })}
-            </motion.div>
+            <div className="grid grid-cols-2 gap-2 animate-fade-in">
+              {visible.map((it) => (
+                <CatalogCard
+                  key={it.name}
+                  item={it}
+                  active={selected?.name === it.name}
+                  count={entryCounts.get(it.name.toLowerCase()) || 0}
+                  onSelect={onSelect}
+                />
+              ))}
+            </div>
             {hidden > 0 && (
               <div className="py-3 text-center text-[13px] text-zinc-500 tabular-nums">
                 {t('ui.more_results', hidden)}

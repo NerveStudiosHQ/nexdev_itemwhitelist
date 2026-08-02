@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
 import { FiCheckCircle, FiAlertCircle } from 'react-icons/fi';
 import { spring } from '../utils/motion';
 
@@ -15,7 +15,7 @@ export function Toast({ tone, message, onDone }) {
   const Icon = success ? FiCheckCircle : FiAlertCircle;
 
   return (
-    <motion.div
+    <m.div
       initial={{ opacity: 0, x: 40, scale: 0.95 }}
       animate={{ opacity: 1, x: 0, scale: 1 }}
       exit={{ opacity: 0, x: 40, scale: 0.95, transition: { duration: 0.16, ease: 'easeIn' } }}
@@ -30,6 +30,6 @@ export function Toast({ tone, message, onDone }) {
         strokeWidth={2.25}
       />
       <span className="leading-tight">{message}</span>
-    </motion.div>
+    </m.div>
   );
 }

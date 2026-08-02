@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { FiAlertTriangle, FiX } from 'react-icons/fi';
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
 import { spring } from '../utils/motion';
 import { t } from '../utils/i18n';
 
@@ -22,7 +22,7 @@ export function ConfirmModal({
 
   return (
     <div className="absolute inset-0 z-[80] flex items-center justify-center">
-      <motion.div
+      <m.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
@@ -31,7 +31,7 @@ export function ConfirmModal({
         onMouseDown={(e) => e.target === e.currentTarget && onCancel()}
       />
 
-      <motion.div
+      <m.div
         initial={{ opacity: 0, scale: 0.95, y: 10 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.97, y: 6, transition: { duration: 0.14, ease: 'easeIn' } }}
@@ -44,7 +44,7 @@ export function ConfirmModal({
         </button>
 
         <div className="px-6 pt-7 pb-5 text-center">
-          <motion.div
+          <m.div
             initial={{ scale: 0.6, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ ...spring, delay: 0.05 }}
@@ -55,7 +55,7 @@ export function ConfirmModal({
             }`}
           >
             <FiAlertTriangle className="w-5 h-5" />
-          </motion.div>
+          </m.div>
 
           <h3 className="text-[16px] font-bold text-white tracking-tight">{title}</h3>
           <p className="text-[13px] text-zinc-400 mt-2 leading-relaxed">{message}</p>
@@ -71,7 +71,7 @@ export function ConfirmModal({
             {confirmLabel || t('ui.confirm')}
           </button>
         </div>
-      </motion.div>
+      </m.div>
     </div>
   );
 }

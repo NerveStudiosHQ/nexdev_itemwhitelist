@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, m } from 'framer-motion';
 import { FiBriefcase, FiUser, FiPlus, FiX } from 'react-icons/fi';
 import { FaDiscord } from 'react-icons/fa';
 import { Segmented } from './Segmented';
@@ -54,7 +54,6 @@ export function AddBar({
         options={SCOPES.map((s) => ({ ...s, label: t(s.labelKey) }))}
         value={scope}
         onChange={onScope}
-        layoutGroup="scope"
       />
 
       <div className="flex gap-2.5">
@@ -67,21 +66,17 @@ export function AddBar({
           placeholder={active ? t(active.phKey) : ''}
           className="ox-input flex-1"
         />
-        <motion.button
-          type="button"
-          disabled={!canAdd}
-          onClick={onAdd}
-          whileTap={canAdd ? { scale: 0.97 } : undefined}
-          className="ox-btn-primary px-5 shrink-0"
-        >
+        {/* .ox-btn-primary already carries active:scale-[0.98] — no need for a
+            motion component just to get a press response. */}
+        <button type="button" disabled={!canAdd} onClick={onAdd} className="ox-btn-primary px-5 shrink-0">
           <FiPlus className="w-4 h-4" strokeWidth={2.75} />
           {t('ui.add')}
-        </motion.button>
+        </button>
       </div>
 
       <div className="h-5 overflow-hidden">
         <AnimatePresence mode="wait">
-          <motion.div
+          <m.div
             key={scope}
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
@@ -90,7 +85,7 @@ export function AddBar({
             className="text-[13px] text-zinc-500 leading-tight"
           >
             {active ? t(active.hintKey) : ''}
-          </motion.div>
+          </m.div>
         </AnimatePresence>
       </div>
     </div>

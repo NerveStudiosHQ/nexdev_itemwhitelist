@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, m } from 'framer-motion';
 import { FiGrid, FiList, FiSearch, FiShield, FiX } from 'react-icons/fi';
 
 import { fetchNui } from './utils/fetchNui';
 import { useNuiEvent } from './utils/useNuiEvent';
 import { isEnvBrowser } from './utils/misc';
 import { applyAccent } from './utils/theme';
-import { spring } from './utils/motion';
 import { t, setLocales } from './utils/i18n';
 
 import { Row } from './components/Row';
@@ -43,6 +42,12 @@ const MOCK_CATALOG = [
   { name: 'WEAPON_PISTOL', label: 'Pistol', type: 'weapon' }
 ];
 
+// Same render cap the catalog uses, for the same reason: a server with several
+// hundred whitelist entries would otherwise mount several hundred rows (each
+// with its own sprite) on open. Search narrows it instantly and the hidden
+// count is shown, so nothing is silently swallowed.
+const LIST_LIMIT = 80;
+
 export default function App() {
   const dev = isEnvBrowser();
   const [open, setOpen] = useState(dev);
@@ -65,7 +70,13 @@ export default function App() {
   const [confirm, setConfirm] = useState(null);
   const inputRef = useRef(null);
 
-  const showToast = (tone, message) => setToast({ tone, message, id: Date.now() });
+  // Stable identities all the way down to Row/CatalogCard — an unstable
+  // callback prop defeats their React.memo and re-renders the whole list on
+  // every keystroke.
+  const showToast = useCallback(
+    (tone, message) => setToast({ tone, message, id: Date.now() }),
+    []
+  );
 
   const refresh = useCallback(async () => {
     const res = await fetchNui('getList');
@@ -156,7 +167,7 @@ export default function App() {
     }
   };
 
-  const doRemove = async (entry) => {
+  const doRemove = useCallback(async (entry) => {
     setBusy(true);
     const res = await fetchNui('removeEntry', { id: entry.id });
     setBusy(false);
@@ -166,9 +177,9 @@ export default function App() {
     } else {
       showToast('error', res?.message || t('ui.remove_failed'));
     }
-  };
+  }, [refresh, showToast]);
 
-  const askRemove = (entry) => {
+  const askRemove = useCallback((entry) => {
     const noun = t(
       { job: 'ui.noun_job', identifier: 'ui.noun_player', discord: 'ui.noun_discord' }[entry.scope]
         || 'ui.noun_scope'
@@ -180,7 +191,12 @@ export default function App() {
       danger: true,
       onConfirm: () => doRemove(entry)
     });
-  };
+  }, [doRemove]);
+
+  const handleSelect = useCallback((it) => {
+    setSelected(it);
+    if (it) inputRef.current?.focus();
+  }, []);
 
   // ── Derived ───────────────────────────────────────────────
   const catalogByName = useMemo(() => {
@@ -214,6 +230,9 @@ export default function App() {
     );
   }, [entries, search]);
 
+  const visible = useMemo(() => filtered.slice(0, LIST_LIMIT), [filtered]);
+  const hiddenCount = filtered.length - visible.length;
+
   // How many whitelist entries each item name currently has — drives the
   // green "already whitelisted" badges in the catalog.
   const entryCounts = useMemo(() => {
@@ -228,7 +247,7 @@ export default function App() {
   return (
     <AnimatePresence>
       {open && (
-        <motion.div
+        <m.div
           key="overlay"
           className="absolute inset-0 flex items-center justify-center bg-black/75"
           initial={{ opacity: 0 }}
@@ -236,9 +255,10 @@ export default function App() {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2, ease: 'easeOut' }}
         >
-          {/* Panel */}
-          <motion.div
-            className="ox-panel relative w-[min(880px,94vw)] max-h-[92vh] flex flex-col overflow-hidden"
+          {/* Panel — fixed size on purpose: the frame never resizes when you
+              switch tabs or filter the list, only the scroll area inside it. */}
+          <m.div
+            className="ox-panel relative w-[min(880px,94vw)] h-[min(760px,92vh)] flex flex-col overflow-hidden"
             initial={{ opacity: 0, scale: 0.96, y: 14 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: 8, transition: { duration: 0.18, ease: 'easeIn' } }}
@@ -258,15 +278,13 @@ export default function App() {
                   {t('ui.subtitle')}
                 </p>
               </div>
-              <motion.button
-                whileTap={{ scale: 0.9 }}
-                transition={spring}
+              <button
                 onClick={close}
-                className="w-11 h-11 rounded-ox border border-[#373a40] bg-[#25262b] hover:bg-[#2c2e33] hover:border-[#5c5f66] flex items-center justify-center text-zinc-300 hover:text-white transition-colors shrink-0"
+                className="w-11 h-11 rounded-ox border border-[#373a40] bg-[#25262b] hover:bg-[#2c2e33] hover:border-[#5c5f66] flex items-center justify-center text-zinc-300 hover:text-white active:scale-90 transition-all duration-150 shrink-0"
                 title={t('ui.close_hint')}
               >
                 <FiX className="w-4 h-4" />
-              </motion.button>
+              </button>
             </div>
 
             {/* Tabs */}
@@ -278,7 +296,6 @@ export default function App() {
                 ]}
                 value={tab}
                 onChange={setTab}
-                layoutGroup="tabs"
               />
             </div>
 
@@ -305,26 +322,33 @@ export default function App() {
                 </div>
 
                 {/* Entries */}
-                <div className="flex-1 min-h-[240px] max-h-[48vh] overflow-y-auto overflow-x-hidden px-4 py-3 scrollbar-hide">
+                <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 py-3 scrollbar-hide">
                   {loading ? (
                     <Spinner />
                   ) : filtered.length === 0 ? (
                     <EmptyState searching={!!search} />
                   ) : (
-                    <div className="space-y-2">
-                      <AnimatePresence initial={false}>
-                        {filtered.map((entry, i) => (
-                          <Row
-                            key={entry.id}
-                            entry={entry}
-                            type={entry.type}
-                            index={i}
-                            onRemove={askRemove}
-                            busy={busy}
-                          />
-                        ))}
-                      </AnimatePresence>
-                    </div>
+                    <>
+                      <div className="space-y-2">
+                        <AnimatePresence initial={false}>
+                          {visible.map((entry, i) => (
+                            <Row
+                              key={entry.id}
+                              entry={entry}
+                              type={entry.type}
+                              index={i}
+                              onRemove={askRemove}
+                              busy={busy}
+                            />
+                          ))}
+                        </AnimatePresence>
+                      </div>
+                      {hiddenCount > 0 && (
+                        <div className="py-3 text-center text-[13px] text-zinc-500 tabular-nums">
+                          {t('ui.more_results', hiddenCount)}
+                        </div>
+                      )}
+                    </>
                   )}
                 </div>
               </>
@@ -335,10 +359,7 @@ export default function App() {
                   loading={catalogLoading}
                   entryCounts={entryCounts}
                   selected={selected}
-                  onSelect={(it) => {
-                    setSelected(it);
-                    if (it) inputRef.current?.focus();
-                  }}
+                  onSelect={handleSelect}
                   search={catalogSearch}
                   onSearch={setCatalogSearch}
                 />
@@ -355,7 +376,7 @@ export default function App() {
                 />
               </>
             )}
-          </motion.div>
+          </m.div>
 
           {/* Remove confirmation */}
           <AnimatePresence>
@@ -382,7 +403,7 @@ export default function App() {
               <Toast key={toast.id} tone={toast.tone} message={toast.message} onDone={() => setToast(null)} />
             )}
           </AnimatePresence>
-        </motion.div>
+        </m.div>
       )}
     </AnimatePresence>
   );

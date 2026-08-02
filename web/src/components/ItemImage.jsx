@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { memo, useState, useEffect } from 'react';
 import { FiShield, FiCrosshair } from 'react-icons/fi';
 
 // ox_inventory ships item sprites as .png by default, but plenty of servers
@@ -7,7 +7,9 @@ import { FiShield, FiCrosshair } from 'react-icons/fi';
 const EXTENSIONS = ['png', 'webp'];
 
 // Pulls the item/weapon sprite straight from ox_inventory's web images.
-export function ItemImage({ name, type }) {
+// memo'd because it's mounted once per row and once per catalog card — without
+// it, every keystroke re-rendered every sprite in the list.
+export const ItemImage = memo(function ItemImage({ name, type }) {
   const [extIndex, setExtIndex] = useState(0);
   useEffect(() => setExtIndex(0), [name]);
 
@@ -30,4 +32,4 @@ export function ItemImage({ name, type }) {
       )}
     </div>
   );
-}
+});
